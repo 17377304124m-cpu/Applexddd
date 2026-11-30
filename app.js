@@ -164,6 +164,7 @@
   var birthdays = store.get('birthdays', []);
   var personalEvents = store.get('personalEvents', []);
   var weekdays = '日一二三四五六';
+  var calendarRecordFeedback = $('#calendar-record-feedback');
 
   function renderToday(today) {
     var year = today.getFullYear();
@@ -226,6 +227,7 @@
   }
 
   function renderCalendar() {
+    calendarRecordFeedback.textContent = '';
     var today = new Date();
     var todayKey = LifeCalendar.getDayInfo(today.getFullYear(), today.getMonth() + 1, today.getDate()).key;
     var selected = LifeCalendar.getDayInfo(calendarYear, calendarMonth, calendarSelected);
@@ -280,6 +282,7 @@
     var detail = $('#calendar-detail');
     detail.innerHTML = '';
     var heading = el('h2');
+    heading.tabIndex = -1;
     heading.textContent = calendarMonth + '月' + calendarSelected + '日 · 周' + weekdays[selected.weekday];
     if (selected.key === todayKey) heading.textContent += ' · 今天';
     var lunar = el('p', 'calendar-lunar');
@@ -315,14 +318,22 @@
       var dayList = el('ul', 'day-events');
       selectedEntries.forEach(function (entry) {
         var item = el('li');
+        var content = el('div');
         var title = el('h3');
         title.textContent = entry.title;
-        item.appendChild(title);
+        content.appendChild(title);
         if (entry.note) {
           var note = el('p');
           note.textContent = entry.note;
-          item.appendChild(note);
+          content.appendChild(note);
         }
+        var remove = el('button', 'btn calendar-record-delete');
+        remove.type = 'button';
+        remove.textContent = '删除';
+        remove.setAttribute('aria-label', '删除「' + entry.title + '」');
+        remove.addEventListener('click', function () { removeCalendarEntry(entry); });
+        item.appendChild(content);
+        item.appendChild(remove);
         dayList.appendChild(item);
       });
       detail.appendChild(dayList);
@@ -375,12 +386,12 @@
   var lifeEntryDialog = $('#life-entry-dialog');
   var lifeEntryFeedback = $('#life-entry-feedback');
 
-  function savePersonalRecords(key, records) {
+  function savePersonalRecords(key, records, feedback) {
     try {
       localStorage.setItem(key, JSON.stringify(records));
       return true;
     } catch (error) {
-      lifeEntryFeedback.textContent = '保存失败，请检查浏览器是否允许本地存储后重试。';
+      (feedback || lifeEntryFeedback).textContent = '保存失败，请检查浏览器是否允许本地存储后重试。';
       return false;
     }
   }
@@ -402,6 +413,26 @@
     personalEvents = next;
     renderCalendar();
     return true;
+  }
+
+  function removeCalendarEntry(entry) {
+    var isBirthday = entry.type === 'birthday';
+    var message = '删除「' + entry.title + '」？';
+    if (isBirthday) message += '这条每年重复的生日记录会被移除。';
+    if (!window.confirm(message)) return;
+    var key = isBirthday ? 'birthdays' : 'personalEvents';
+    var records = store.get(key, isBirthday ? birthdays : personalEvents);
+    var next = records.filter(function (record) { return record.id !== entry.id; });
+    if (!savePersonalRecords(key, next, calendarRecordFeedback)) return;
+    if (isBirthday) {
+      birthdays = next;
+      ReminderUI.sync();
+    } else {
+      personalEvents = next;
+    }
+    renderCalendar();
+    calendarRecordFeedback.textContent = '已删除「' + entry.title + '」。';
+    $('#calendar-detail h2').focus({ preventScroll: true });
   }
 
   function openPersonalEntry(kind) {

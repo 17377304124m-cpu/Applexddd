@@ -260,10 +260,18 @@ textarea { resize: vertical; }
 .calendar-day.has-personal:not(.is-selected) .calendar-day-label { color: var(--warm); }
 .calendar-day.has-personal.is-selected::after { background: var(--on-accent); }
 .day-events { list-style: none; margin-top: 8px; }
-.day-events li { padding: 10px 0; border-top: 1px solid var(--line); }
+.day-events li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
 .day-events li:last-child { padding-bottom: 0; }
 .day-events h3 { font-size: 13px; color: var(--warm); font-weight: 600; overflow-wrap: anywhere; }
 .day-events p { font-size: 12px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+.calendar-record-delete { padding-inline: 10px; color: var(--danger); font-size: 13px; }
 [hidden] { display: none !important; }
 .life-dialog { width: calc(100% - 24px); max-width: 460px; max-height: 86vh; margin: auto; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); color: var(--ink); }
 .life-dialog::backdrop { background: #0008; }
@@ -281,6 +289,8 @@ textarea { resize: vertical; }
 .life-hint { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 8px; }
 .life-feedback { color: var(--accent); font-size: 13px; line-height: 1.7; margin: 12px 0; }
 #life-entry-feedback:empty { margin: 0; }
+#calendar-record-feedback { margin: 10px 0 0; }
+#calendar-record-feedback:empty { margin: 0; }
 
 .link-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .link-item {
