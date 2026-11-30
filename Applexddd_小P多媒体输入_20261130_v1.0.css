@@ -1,0 +1,37 @@
+.p-input-tools { display: contents; }
+
+.p-attachment-tile {
+  min-width: 0;
+  min-height: 67px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.p-attachment-tile-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.p-attachment-tile:disabled { opacity: .48; cursor: default; }
+.p-attachment-tile:hover:not(:disabled) { color: var(--ink); }
+.p-web-toggle[aria-pressed="true"] .p-attachment-tile-icon {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}

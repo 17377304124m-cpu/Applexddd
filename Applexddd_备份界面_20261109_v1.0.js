@@ -75,11 +75,12 @@
           ['常用链接', data.links.length + '个']
         ];
         if (pending.version === 2) {
+          var themeLabels = { light: '浅色', dark: '深色', system: '跟随系统' };
           rows.push(
             ['资料库', data.library.length + '条'],
             ['记忆', data.memory.length + '字'],
             ['聊天记录', data.chatHistory.length + '个对话'],
-            ['主题', data.theme === 'dark' ? '深色' : '浅色']
+            ['主题', themeLabels[data.theme]]
           );
         }
         rows.forEach(function (item) {

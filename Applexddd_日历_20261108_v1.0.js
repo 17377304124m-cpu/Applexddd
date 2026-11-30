@@ -116,6 +116,14 @@
       .map(function (name) { return { name: name, description: festivalDescriptions[name] }; });
   }
 
+  function getDailyAlmanac(year, month, day) {
+    var lunar = almanac.Solar.fromYmd(year, month, day).getLunar();
+    return {
+      yi: lunar.getDayYi().filter(function (entry) { return entry !== '无'; }),
+      ji: lunar.getDayJi().filter(function (entry) { return entry !== '无'; })
+    };
+  }
+
   function getMonthDays(year, month) {
     var start = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
     var count = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -179,7 +187,7 @@
 
   var api = {
     getDayInfo: getDayInfo, getMonthDays: getMonthDays,
-    getFestivalDetails: getFestivalDetails,
+    getFestivalDetails: getFestivalDetails, getDailyAlmanac: getDailyAlmanac,
     birthdayLabel: birthdayLabel, birthdayInLunarYear: birthdayInLunarYear,
     nextBirthday: nextBirthday, getPersonalEntries: getPersonalEntries,
     lunarMonthNames: lunarMonths, lunarDayNames: lunarDays,

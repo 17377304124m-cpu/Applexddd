@@ -113,6 +113,13 @@
     }
   }
 
+  function isChatThumbnail(value) {
+    var prefix = 'data:image/jpeg;base64,';
+    if (typeof value !== 'string' || value.length > 90000 || !value.startsWith(prefix + '/9j/')) return false;
+    var encoded = value.slice(prefix.length);
+    return encoded.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded);
+  }
+
   function validateCurrentData(data) {
     items(data.library, '资料库', function (entry) {
       check(text(entry.title, true) && text(entry.note) && (entry.url === '' || isLibraryUrl(entry.url)), '资料库记录');
@@ -122,11 +129,23 @@
     items(data.chatHistory, '聊天记录', function (chat) {
       check(text(chat.title, true) && validTimestamp(chat.updatedAt), '聊天记录');
       items(chat.messages, '聊天消息', function (message) {
-        check((message.role === 'user' || message.role === 'assistant') && text(message.content), '聊天消息');
+        check((message.role === 'user' || message.role === 'assistant') && text(message.content) &&
+          (message.local === undefined || message.local === true) &&
+          (message.online === undefined || (message.online === true && message.role === 'user' && !message.local)), '聊天消息');
+        if (message.attachments !== undefined) {
+          check(message.role === 'user' && !message.local && !message.online && Array.isArray(message.attachments) &&
+            integer(message.attachments.length, 1, 3), '聊天附件');
+          items(message.attachments, '聊天附件', function (attachment) {
+            check(['image', 'file'].includes(attachment.kind) && text(attachment.name, true) && attachment.name.length <= 160 &&
+              !/[\u0000-\u001F\u007F]/.test(attachment.name) &&
+              text(attachment.text) && attachment.text.length <= 32768 &&
+              (attachment.thumbnail === undefined || (attachment.kind === 'image' && isChatThumbnail(attachment.thumbnail))), '聊天附件');
+          });
+        }
       });
     });
     recordIds(data.chatHistory, '聊天记录ID');
-    check(data.theme === 'light' || data.theme === 'dark', '主题');
+    check(['light', 'dark', 'system'].includes(data.theme), '主题');
   }
 
   function pick(record, fields) {
@@ -157,7 +176,15 @@
       chatHistory: data.chatHistory.map(function (entry) {
         return {
           id: entry.id, title: entry.title, updatedAt: entry.updatedAt,
-          messages: entry.messages.map(function (message) { return pick(message, ['role', 'content']); })
+          messages: entry.messages.map(function (message) {
+            var saved = pick(message, ['role', 'content', 'local', 'online']);
+            if (message.attachments !== undefined) {
+              saved.attachments = message.attachments.map(function (attachment) {
+                return pick(attachment, ['kind', 'name', 'text', 'thumbnail']);
+              });
+            }
+            return saved;
+          })
         };
       }),
       theme: data.theme
@@ -229,7 +256,7 @@
     }
   }
 
-  var api = { create: create, parse: parse, restore: restore, isLibraryUrl: isLibraryUrl, isLinkUrl: validUrl };
+  var api = { create: create, parse: parse, restore: restore, isLibraryUrl: isLibraryUrl, isLinkUrl: validUrl, isChatThumbnail: isChatThumbnail };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DataBackup = api;
 })(typeof window === 'object' ? window : globalThis);

@@ -86,6 +86,24 @@ test('普通日和只有补班标记的日期不显示节日简介', () => {
   assert.deepEqual(calendar.getFestivalDetails(calendar.getDayInfo(2026, 1, 4)), []);
 });
 
+test('每日宜忌按公历日期返回原有顺序及民俗用语', () => {
+  assert.deepEqual(calendar.getDailyAlmanac(2026, 11, 30), {
+    yi: ['祭祀', '沐浴', '捕捉', '畋猎', '结网', '扫舍'],
+    ji: ['嫁娶', '纳采', '订盟', '安床', '动土', '破土', '安葬']
+  });
+});
+
+test('宜忌采用交节当天换月并保留诸事不宜', () => {
+  assert.deepEqual(calendar.getDailyAlmanac(2026, 12, 7), {
+    yi: ['祭祀', '修饰垣墙', '馀事勿取'],
+    ji: ['诸事不宜']
+  });
+});
+
+test('宜忌的无条目返回空列表', () => {
+  assert.deepEqual(calendar.getDailyAlmanac(2026, 1, 6).ji, []);
+});
+
 test('生日按农历逐年换算，腊月可落在次年公历', () => {
   assert.equal(typeof calendar.birthdayInLunarYear, 'function', '尚未实现农历生日');
   assert.equal(calendar.birthdayInLunarYear({month:1, day:1, leap:false}, 2027).key, '2027-02-06');

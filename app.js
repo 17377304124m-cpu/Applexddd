@@ -43,7 +43,6 @@
       $('#page-' + tab.dataset.page).classList.add('active');
       if (changingPage) window.scrollTo(0, 0);
       if (tab.dataset.page === 'tools') renderTodos();
-      if (tab.dataset.page === 'info' && $('#tool-schedule').classList.contains('active')) showTodaySchedule();
       if (tab.dataset.page === 'tools' || tab.dataset.page === 'personal') {
         var back = $('#page-' + tab.dataset.page + ' [data-subview]:not([hidden]) [data-panel-back]');
         if (back) back.click();
@@ -57,6 +56,7 @@
       panel.hidden = panel.dataset.subview !== name;
       if (!panel.hidden) panel.querySelector('h1').focus({ preventScroll: true });
     });
+    if (name === 'schedule') showTodaySchedule();
     window.scrollTo(0, 0);
   }
 
@@ -81,13 +81,22 @@
     }
   });
 
-  var theme = store.get('theme', 'light') === 'dark' ? 'dark' : 'light';
+  var theme = 'system';
+  if (store.get('themeSystemDefaultApplied', false) === true) {
+    theme = store.get('theme', 'system');
+    if (theme !== 'light' && theme !== 'dark') theme = 'system';
+  } else if (store.set('theme', 'system')) {
+    store.set('themeSystemDefaultApplied', true);
+  }
+  var themeLabels = { light: '白色', dark: '黑色', system: '跟随系统' };
+  var systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
   function renderTheme() {
-    document.documentElement.dataset.theme = theme;
-    $('meta[name="theme-color"]').content = theme === 'dark' ? '#111111' : '#f7f7f7';
+    var isDark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    $('meta[name="theme-color"]').content = isDark ? '#111111' : '#f7f7f7';
     $('[name="mingjun-theme"][value="' + theme + '"]').checked = true;
-    $('#theme-current').textContent = theme === 'dark' ? '黑色' : '白色';
+    $('#theme-current').textContent = themeLabels[theme];
   }
 
   document.querySelectorAll('[name="mingjun-theme"]').forEach(function (option) {
@@ -100,6 +109,9 @@
       }
       renderTheme();
     });
+  });
+  systemTheme.addEventListener('change', function () {
+    if (theme === 'system') renderTheme();
   });
   renderTheme();
 
@@ -153,12 +165,69 @@
   var personalEvents = store.get('personalEvents', []);
   var weekdays = '日一二三四五六';
 
+  function renderToday(today) {
+    var year = today.getFullYear();
+    var month = today.getMonth() + 1;
+    var day = today.getDate();
+    var info = LifeCalendar.getDayInfo(year, month, day);
+    var almanac = LifeCalendar.getDailyAlmanac(year, month, day);
+    $('#home-date').dateTime = info.key;
+    $('#home-date-day').textContent = today.getDate();
+    $('#home-date-label').textContent = month + '月 · 周' + weekdays[today.getDay()];
+    $('#daily-almanac-lunar').textContent = '农历 ' + info.lunar;
+    $('#daily-almanac-yi').textContent = almanac.yi.join('、') || '无宜事项';
+    $('#daily-almanac-ji').textContent = almanac.ji.join('、') || '无忌事项';
+    var terms = window.AlmanacTermDescriptions;
+    $('#daily-almanac-details').hidden = !terms;
+    if (terms) {
+      ['yi', 'ji'].forEach(function (type) {
+        var list = $('#daily-almanac-' + type + '-guide');
+        list.replaceChildren();
+        var entries = almanac[type].length ? almanac[type] : ['无所列事项'];
+        entries.forEach(function (term) {
+          var row = el('div');
+          var name = el('dt');
+          name.textContent = term;
+          var description = el('dd');
+          description.textContent = terms[term] || '黄历未另列条目。';
+          row.append(name, description);
+          list.appendChild(row);
+        });
+      });
+    }
+
+    var culture = window.TodayCulture?.forDate(today);
+    document.querySelectorAll('[data-culture]').forEach(function (card) {
+      var item = culture?.[card.dataset.culture];
+      card.hidden = !item;
+      if (!item) return;
+      card.querySelector('[data-title]').textContent = item.title;
+      card.querySelector('[data-subtitle]').textContent = item.subtitle;
+      card.querySelector('[data-description]').textContent = item.description;
+      var excerpt = card.querySelector('[data-excerpt]');
+      if (excerpt) excerpt.textContent = item.excerpt;
+      var source = card.querySelector('[data-source]');
+      source.href = item.url;
+      source.textContent = item.source;
+    });
+
+    var anniversary = window.CalendarAnniversaries?.[info.key.slice(5)];
+    $('#calendar-history').hidden = !anniversary;
+    if (anniversary) {
+      $('#calendar-history-year').textContent = anniversary[0];
+      $('#calendar-history-title').textContent = anniversary[1];
+      $('#calendar-history-description').textContent = anniversary[2];
+      var historySource = $('#calendar-history-source');
+      historySource.href = anniversary[3] || 'https://zh.wikipedia.org/zh-cn/' +
+        encodeURIComponent('Wikipedia:历史上的今天/' + month + '月' + day + '日');
+      historySource.textContent = anniversary[3] ? '查看史料来源' : '来源：中文维基百科';
+      $('#calendar-history-license').hidden = Boolean(anniversary[3]);
+    }
+  }
+
   function renderCalendar() {
     var today = new Date();
     var todayKey = LifeCalendar.getDayInfo(today.getFullYear(), today.getMonth() + 1, today.getDate()).key;
-    $('#home-date').dateTime = todayKey;
-    $('#home-date-day').textContent = today.getDate();
-    $('#home-date-label').textContent = (today.getMonth() + 1) + '月 · 周' + weekdays[today.getDay()];
     var selected = LifeCalendar.getDayInfo(calendarYear, calendarMonth, calendarSelected);
     var selectedEntries = LifeCalendar.getPersonalEntries(selected.key, birthdays, personalEvents);
     var selectedFestivals = LifeCalendar.getFestivalDetails(selected);
@@ -276,13 +345,6 @@
 
   $('#calendar-prev').addEventListener('click', function () { changeCalendarMonth(-1); });
   $('#calendar-next').addEventListener('click', function () { changeCalendarMonth(1); });
-  $('#calendar-today').addEventListener('click', function () {
-    var today = new Date();
-    calendarYear = today.getFullYear();
-    calendarMonth = today.getMonth() + 1;
-    calendarSelected = today.getDate();
-    renderCalendar();
-  });
 
   /* ================= 好友生日与事件 ================= */
   LifeCalendar.lunarMonthNames.forEach(function (name, index) {
@@ -323,6 +385,25 @@
     }
   }
 
+  function addBirthday(record) {
+    var added = Object.assign({ id: crypto.randomUUID() }, record);
+    var next = store.get('birthdays', birthdays).concat(added);
+    if (!savePersonalRecords('birthdays', next)) return false;
+    birthdays = next;
+    ReminderUI.sync();
+    renderCalendar();
+    return true;
+  }
+
+  function addCalendarEvents(events) {
+    var added = events.map(function (event) { return Object.assign({ id: crypto.randomUUID() }, event); });
+    var next = store.get('personalEvents', personalEvents).concat(added);
+    if (!savePersonalRecords('personalEvents', next)) return false;
+    personalEvents = next;
+    renderCalendar();
+    return true;
+  }
+
   function openPersonalEntry(kind) {
     var isBirthday = kind === 'birthday';
     $('#life-entry-title').textContent = isBirthday ? '添加好友生日' : '添加事件';
@@ -343,30 +424,24 @@
     var name = $('#birthday-name').value.trim();
     if (!name) { lifeEntryFeedback.textContent = '请填写好友姓名'; return; }
     var record = {
-      id: crypto.randomUUID(), name: name,
+      name: name,
       month: Number($('#birthday-month').value), day: Number($('#birthday-day').value),
       leap: $('#birthday-leap').checked, note: $('#birthday-note').value.trim()
     };
-    var next = birthdays.concat([record]);
-    if (!savePersonalRecords('birthdays', next)) return;
-    birthdays = next;
+    if (!addBirthday(record)) return;
     event.target.reset();
     lifeEntryFeedback.textContent = '已保存“' + name + '”的农历生日';
-    renderCalendar();
   });
 
   $('#event-form').addEventListener('submit', function (event) {
     event.preventDefault();
     var title = $('#event-title').value.trim();
     if (!title) { lifeEntryFeedback.textContent = '请填写事件名称'; return; }
-    var record = { id: crypto.randomUUID(), title: title, date: $('#event-date').value, note: $('#event-note').value.trim() };
-    var next = personalEvents.concat([record]);
-    if (!savePersonalRecords('personalEvents', next)) return;
-    personalEvents = next;
+    var record = { title: title, date: $('#event-date').value, note: $('#event-note').value.trim() };
+    if (!addCalendarEvents([record])) return;
     event.target.reset();
     $('#event-date').value = record.date;
     lifeEntryFeedback.textContent = '已保存“' + title + '”';
-    renderCalendar();
   });
 
   /* ================= 常用链接 ================= */
@@ -464,7 +539,7 @@
       page.querySelectorAll('[data-tool]').forEach(function (s) { setSelectedTab(s, s === seg); });
       page.querySelectorAll('.tool-panel').forEach(function (p) { p.classList.remove('active'); });
       $('#tool-' + seg.dataset.tool).classList.add('active');
-      if (seg.dataset.tool === 'schedule') showTodaySchedule();
+      if (seg.dataset.tool === 'today') renderToday(new Date());
     });
   });
 
@@ -571,12 +646,36 @@
     if (saveTodos([{ text: text, done: false }].concat(todos))) e.target.reset();
   });
 
-  /* ================= 课表 ================= */
-  var PERIODS = {
-    1: '08:20–09:00', 2: '09:05–09:45', 3: '09:55–10:35', 4: '10:40–11:20',
-    5: '11:25–12:05', 6: '14:30–15:10', 7: '15:15–15:55', 8: '16:05–16:45',
-    9: '16:50–17:30', 10: '19:30–20:10', 11: '20:15–20:55', 12: '21:00–21:40'
+  window.PlannerRecords = {
+    reply: function (command) {
+      var now = new Date();
+      var currentTodos = store.get('todos', todos);
+      return PlannerAssistant.respond(command, {
+        todos: currentTodos,
+        events: store.get('personalEvents', personalEvents),
+        birthdays: store.get('birthdays', birthdays),
+        addTodo: function (text) { return saveTodos([{ text: text, done: false }].concat(currentTodos)); },
+        completeTodo: function (index) { return saveTodos(TodoManager.toggle(currentTodos, index, now.toISOString())); },
+        addEvent: function (event) { return addCalendarEvents([event]); },
+        addBirthday: addBirthday
+      }, PlannerAssistant.dateKey(now));
+    }
   };
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === 'todos') {
+      todos = store.get('todos', []);
+      renderTodos();
+    }
+    if (event.key === 'birthdays' || event.key === 'personalEvents') {
+      birthdays = store.get('birthdays', []);
+      personalEvents = store.get('personalEvents', []);
+      renderCalendar();
+    }
+  });
+
+  /* ================= 课表 ================= */
+  var PERIODS = ScheduleDate.periodTimes;
 
   function weekRange(a, b) {
     var list = [];
@@ -585,7 +684,7 @@
   }
 
   // 2026–2027 学年第一学期 · 武鸣校区（第10周起剩余课程）
-  var COURSES = [
+  var defaultCourses = [
     { name: '大数据与商务智能', teacher: '邹帆', day: 1, periods: [3, 4, 5], weeks: weekRange(10, 13), room: 'A-210', color: 'orange' },
     { name: '运营管理', teacher: '杨从平', day: 1, periods: [6, 7, 8], weeks: [10], room: 'A-210', color: 'green' },
     { name: '运营管理', teacher: '杨从平', day: 2, periods: [1, 2], weeks: [10], room: 'A-210', color: 'green' },
@@ -598,10 +697,14 @@
     { name: '战略管理', teacher: '余琨岳', day: 5, periods: [8, 9], weeks: weekRange(10, 12), room: 'A-208', color: 'green' }
   ];
 
-  var importedSchedule = store.get('importedSchedule', null);
-  if (importedSchedule && importedSchedule.version === 1 && Array.isArray(importedSchedule.courses) && importedSchedule.courses.length) {
-    COURSES = importedSchedule.courses;
+  function readCourses() {
+    var importedSchedule = store.get('importedSchedule', null);
+    if (importedSchedule && importedSchedule.version === 1 && Array.isArray(importedSchedule.courses) && importedSchedule.courses.length) {
+      return importedSchedule.courses;
+    }
+    return defaultCourses;
   }
+  var COURSES = readCourses();
   var WEEK_MIN, WEEK_MAX;
   function updateScheduleBounds() {
     var currentWeek = Math.min(60, Math.max(1, ScheduleDate.getCurrent(new Date()).week));
@@ -722,6 +825,7 @@
     save: function (courses) {
       localStorage.setItem('importedSchedule', JSON.stringify({ version: 1, courses: courses }));
       COURSES = courses;
+      ReminderUI.sync();
       updateScheduleBounds();
       $('#schedule-feedback').textContent = '课表已更新，共 ' + courses.length + ' 条课程。';
       $('#schedule-feedback').hidden = false;
@@ -975,12 +1079,21 @@
   function refreshDateViews() {
     if (document.hidden) return;
     renderTodos();
-    if (new Date().toDateString() !== scheduleDateKey) {
-      renderCalendar();
-      showTodaySchedule();
-    }
-    clearTimeout(dateRefreshTimer);
     var now = new Date();
+    var dateKey = now.toDateString();
+    if (dateKey !== calendarNow.toDateString()) {
+      if (calendarYear === calendarNow.getFullYear() && calendarMonth === calendarNow.getMonth() + 1 &&
+          calendarSelected === calendarNow.getDate()) {
+        calendarYear = now.getFullYear();
+        calendarMonth = now.getMonth() + 1;
+        calendarSelected = now.getDate();
+      }
+      calendarNow = now;
+      renderToday(now);
+      renderCalendar();
+    }
+    if (dateKey !== scheduleDateKey) showTodaySchedule();
+    clearTimeout(dateRefreshTimer);
     var nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     dateRefreshTimer = setTimeout(refreshDateViews, nextDay.getTime() - now.getTime() + 50);
   }
@@ -998,15 +1111,12 @@
       };
     }
   });
+  ReminderUI.init({
+    getData: function () { return { birthdays: store.get('birthdays', []), courses: readCourses() }; }
+  });
   QuickEventCapture.init({
     save: function (events) {
-      var added = events.map(function (event) {
-        return { id: crypto.randomUUID(), title: event.title, date: event.date, note: event.note };
-      });
-      var next = personalEvents.concat(added);
-      localStorage.setItem('personalEvents', JSON.stringify(next));
-      personalEvents = next;
-      renderCalendar();
+      if (!addCalendarEvents(events)) throw new Error('日程保存失败');
     },
     reveal: jumpToCalendar
   });
@@ -1014,6 +1124,7 @@
   FixedViewport.init();
   renderProfile();
   renderCalendar();
+  renderToday(calendarNow);
   renderLinks();
   renderTodos();
   renderSchedule();

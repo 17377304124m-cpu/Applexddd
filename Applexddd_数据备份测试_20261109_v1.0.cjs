@@ -70,6 +70,77 @@ test('完整往返保存全部类别、链接顺序、农历生日、课表特�
   assert.equal(source.profile.name, '迁移示例');
 });
 
+test('聊天备份还原保留本机事务标记，避免将私人记录补进模型上下文', () => {
+  const source = data();
+  source.chatHistory.push({ id: 'chat-1', title: '测试行程', updatedAt: exportedAt, messages: [
+    { role: 'user', content: '今天的日程', local: true },
+    { role: 'assistant', content: '合成测试记录', local: true },
+    { role: 'user', content: '桂林漓江', online: true },
+    { role: 'assistant', content: '公开资料来源' },
+    { role: 'user', content: '普通问题' }
+  ] });
+  const restored = memoryStorage();
+  api().restore(restored, api().parse(JSON.stringify(api().create(source, exportedAt))));
+  assert.deepEqual(JSON.parse(restored.getItem('chatHistory')), source.chatHistory);
+});
+
+test('聊天附件随备份往返恢复，文件原件字段不会导出', () => {
+  const thumbnail = 'data:image/jpeg;base64,/9j/2Q==';
+  const attachments = [
+    { kind: 'image', name: '照片.jpg', text: '', thumbnail },
+    { kind: 'file', name: '会议记录.pdf', text: '纪'.repeat(32768) }
+  ];
+  const source = data();
+  source.chatHistory = [{ id: 'chat-1', title: '附件对话', updatedAt: exportedAt, messages: [
+    { role: 'user', content: '', attachments: attachments.map(attachment => ({ ...attachment, original: '勿导出原件' })) },
+    { role: 'assistant', content: '附件里的会议记录。' }
+  ] }];
+  const exported = api().create(source, exportedAt);
+  const serialized = JSON.stringify(exported);
+  const store = memoryStorage();
+  assert.equal(api().parse(serialized).version, 2);
+  assert.doesNotMatch(serialized, /勿导出原件/);
+  api().restore(store, api().parse(serialized));
+  const restored = JSON.parse(store.getItem('chatHistory'))[0].messages;
+  assert.equal(restored[0].attachments?.length, 2);
+  assert.deepEqual(restored, [
+    { role: 'user', content: '', attachments },
+    { role: 'assistant', content: '附件里的会议记录。' }
+  ]);
+});
+
+test('备份拒绝非用户附件、非法预览和超出限制的附件', () => {
+  const image = { kind: 'image', name: '图片.jpg', text: '图片识别结果' };
+  const message = { role: 'user', content: '', attachments: [image] };
+  for (const invalid of [
+    { ...message, role: 'assistant' },
+    { ...message, local: true },
+    { ...message, online: true },
+    { ...message, attachments: [] },
+    { ...message, attachments: Array(4).fill(image) },
+    ...[
+      { ...image, kind: 'other' },
+      { ...image, name: ' ' },
+      { ...image, name: '字'.repeat(161) },
+      { ...image, text: '字'.repeat(32769) },
+      { ...image, kind: 'file', thumbnail: 'data:image/jpeg;base64,/9j/2Q==' },
+      ...[
+        'https://example.com/photo.jpg',
+        'javascript:alert(1)',
+        'data:image/svg+xml;base64,PHN2Zz4=',
+        'data:image/jpeg;base64,PHNjcmlwdD4=',
+        'data:image/jpeg;base64,/9j/2Q=',
+        'data:image/jpeg;base64,/9j/2Q==\n',
+        'data:image/jpeg;base64,/9j/' + 'A'.repeat(90000)
+      ].map(thumbnail => ({ ...image, thumbnail }))
+    ].map(attachment => ({ ...message, attachments: [attachment] }))
+  ]) {
+    const source = { ...data(), chatHistory: [{ id: 'chat-1', title: '附件对话', updatedAt: exportedAt, messages: [invalid] }] };
+    assert.throws(() => api().create(source, exportedAt), /聊天附件/);
+    assert.throws(() => api().parse(JSON.stringify(envelope({ version: 2, data: source }))), /聊天附件/);
+  }
+});
+
 test('空集合和默认课表标记可正常恢复，不追加原记录', () => {
   const empty = data();
   for (const key of ['links', 'todos', 'accounts', 'birthdays', 'personalEvents']) empty[key] = [];
@@ -183,6 +254,14 @@ test('新版备份完整恢复资料库、记忆、聊天和主题', () => {
   api().restore(store, parsed);
   for (const [key, value] of Object.entries(source)) assert.deepEqual(JSON.parse(store.getItem(key)), value);
   assert.equal(store.getItem('mingjunApiKey'), 'test-key');
+});
+
+test('备份恢复保留跟随系统的主题选项', () => {
+  const source = { ...data(), theme: 'system' };
+  const parsed = api().parse(JSON.stringify(api().create(source, exportedAt)));
+  const store = memoryStorage({ theme: '"dark"' });
+  api().restore(store, parsed);
+  assert.equal(JSON.parse(store.getItem('theme')), 'system');
 });
 
 test('新版备份不导出记录中未经授权的字段', () => {

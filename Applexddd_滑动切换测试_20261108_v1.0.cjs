@@ -35,7 +35,7 @@ function createHistoryGesture() {
   dialog.setPointerCapture = () => {};
   const row = {};
   const item = { closest: (selector) => ({ '.p-history-item': item, '.p-history-row': row })[selector] };
-  const edge = { closest: (selector) => selector === '.p-history-edge' ? edge : null };
+  const backdrop = { closest: () => null };
   const actions = [];
   gestures.bindHistory(dialog, {
     reveal: (swipedRow, open) => actions.push([swipedRow, open]),
@@ -50,29 +50,31 @@ function createHistoryGesture() {
     return event.defaultPrevented;
   }
 
-  return { row, item, edge, actions, dispatch };
+  return { row, item, backdrop, actions, dispatch };
 }
 
-test('历史行右划露出删除，左划收起删除', () => {
+test('历史行左划露出删除，右划返回任务', () => {
   const { row, item, actions, dispatch } = createHistoryGesture();
-  dispatch('pointerdown', item, 50, 30);
-  dispatch('pointermove', item, 90, 31);
-  dispatch('pointerup', item, 140, 32);
   dispatch('pointerdown', item, 140, 30);
+  dispatch('pointermove', item, 90, 31);
   dispatch('pointerup', item, 50, 32);
-  assert.deepEqual(actions, [[row, true], [row, false]]);
+  dispatch('pointerdown', item, 50, 30);
+  dispatch('pointerup', item, 140, 32);
+  assert.deepEqual(actions, [[row, true], 'close']);
 });
 
-test('历史边缘只响应左划关闭，向下滚动保留原操作', () => {
-  const { item, edge, actions, dispatch } = createHistoryGesture();
+test('历史空白右划关闭，纵向滚动和屏幕边缘手势保留原操作', () => {
+  const { item, backdrop, actions, dispatch } = createHistoryGesture();
   dispatch('pointerdown', item, 50, 30);
   dispatch('pointermove', item, 55, 90);
   dispatch('pointerup', item, 155, 95);
-  dispatch('pointerdown', edge, 100, 30);
-  dispatch('pointerup', edge, 190, 30);
+  dispatch('pointerdown', backdrop, 8, 30);
+  dispatch('pointerup', backdrop, 130, 30);
+  dispatch('pointerdown', backdrop, 190, 30);
+  dispatch('pointerup', backdrop, 100, 31);
   assert.deepEqual(actions, []);
-  dispatch('pointerdown', edge, 190, 30);
-  dispatch('pointerup', edge, 100, 31);
+  dispatch('pointerdown', backdrop, 100, 30);
+  dispatch('pointerup', backdrop, 190, 30);
   assert.deepEqual(actions, ['close']);
 });
 

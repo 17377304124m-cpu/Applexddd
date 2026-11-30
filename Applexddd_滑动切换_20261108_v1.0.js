@@ -2,13 +2,18 @@
   'use strict';
 
   var boundScopes = new WeakSet();
+  var controls = 'input, textarea, select, option, button, a, label, summary, [contenteditable], [role="slider"]';
 
   function getSwipeDirection(dx, dy, elapsed) {
     if (elapsed > 900 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return 0;
     return dx < 0 ? 1 : -1;
   }
 
-  function bind(scope, onSwipe, allowCalendarDay) {
+  function atScreenEdge(x) {
+    return x <= 24 || x >= root.innerWidth - 24;
+  }
+
+  function bind(scope, onSwipe, allowCalendarDay, excluded) {
     if (!scope || boundScopes.has(scope)) return;
     boundScopes.add(scope);
     var gesture = null;
@@ -23,10 +28,10 @@
       gesture = null;
       suppressClickUntil = 0;
       if (event.touches.length !== 1 || hasSelection()) return;
-      if (event.target.closest('[data-reordering="true"]')) return;
+      if (event.target.closest('[data-reordering="true"]') || (excluded && event.target.closest(excluded))) return;
       var touch = event.touches[0];
-      if (touch.clientX <= 24 || touch.clientX >= root.innerWidth - 24) return;
-      var interactive = event.target.closest('input, textarea, select, option, button, a, label, summary, [contenteditable], [role="slider"]');
+      if (atScreenEdge(touch.clientX)) return;
+      var interactive = event.target.closest(controls);
       if (interactive && !(allowCalendarDay && interactive.classList.contains('calendar-day'))) return;
       gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, started: Date.now(), horizontal: false };
     }, { passive: true });
@@ -55,12 +60,19 @@
     }, { passive: true });
 
     scope.addEventListener('touchcancel', function () { gesture = null; }, { passive: true });
+    scope.addEventListener('pointerdown', function () { suppressClickUntil = 0; }, { passive: true });
     scope.addEventListener('click', function (event) {
-      if (event.isTrusted && Date.now() < suppressClickUntil) {
+      if (event.isTrusted && event.detail > 0 && Date.now() < suppressClickUntil) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
     }, true);
+  }
+
+  function bindTask(scope, openHistory) {
+    bind(scope, function (direction) {
+      if (direction > 0) openHistory();
+    }, false, '.p-composer, pre');
   }
 
   function bindHistory(dialog, handlers) {
@@ -73,10 +85,10 @@
       gesture = null;
       if (!event.isPrimary || event.button !== 0) return;
       suppressClickUntil = 0;
-      var edge = event.target.closest('.p-history-edge');
+      if (event.pointerType === 'touch' && atScreenEdge(event.clientX)) return;
       var item = event.target.closest('.p-history-item');
       var row = item && item.closest('.p-history-row');
-      if (!edge && !row) return;
+      if (!row && event.target.closest(controls)) return;
       gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, started: Date.now(), row: row, horizontal: false };
     });
 
@@ -99,9 +111,8 @@
       gesture = null;
       var direction = getSwipeDirection(event.clientX - current.x, event.clientY - current.y, Date.now() - current.started);
       if (current.horizontal || direction) suppressClickUntil = Date.now() + 550;
-      if (!direction) return;
-      if (current.row) handlers.reveal(current.row, direction < 0);
-      else if (direction > 0) handlers.close();
+      if (direction < 0) handlers.close();
+      else if (direction > 0 && current.row) handlers.reveal(current.row, true);
     });
 
     dialog.addEventListener('pointercancel', function (event) {
@@ -128,7 +139,7 @@
     }, true);
   }
 
-  var api = { init: init, bindHistory: bindHistory, getSwipeDirection: getSwipeDirection };
+  var api = { init: init, bindTask: bindTask, bindHistory: bindHistory, getSwipeDirection: getSwipeDirection };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MobileSwipes = api;
 })(typeof window === 'object' ? window : globalThis);

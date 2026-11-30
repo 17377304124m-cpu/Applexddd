@@ -19,15 +19,24 @@
   <link rel="icon" type="image/png" href="icon-192.png">
 
   <script>
-    try {
-      if (JSON.parse(localStorage.getItem('theme')) === 'dark') {
+    (() => {
+      let theme = 'system';
+      try {
+        if (JSON.parse(localStorage.getItem('themeSystemDefaultApplied')) === true) {
+          theme = JSON.parse(localStorage.getItem('theme'));
+        }
+      } catch (error) {}
+      if (theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.dataset.theme = 'dark';
         document.querySelector('meta[name="theme-color"]').content = '#111111';
       }
-    } catch (error) {}
+    })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=2.0.7">
-  <link rel="stylesheet" href="Applexddd_小P界面_20261120_v1.0.css?v=2.0.7">
+  <link rel="stylesheet" href="styles.css?v=2.2.0">
+  <link rel="stylesheet" href="Applexddd_小P界面_20261120_v1.0.css?v=2.3.3">
+  <link rel="stylesheet" href="Applexddd_小P多媒体输入_20261130_v1.0.css?v=2.3.3">
+  <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.3.0">
+  <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.3.0">
 </head>
 <body>
   <!-- Lucide 图标许可见 Applexddd_图标许可_20261120_v1.0.md。 -->
@@ -94,18 +103,15 @@
           <button id="tab-calendar" class="segment active" data-tool="calendar" role="tab" aria-controls="tool-calendar" aria-selected="true">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-calendar"></use></svg><span>日历</span>
           </button>
-          <button id="tab-schedule" class="segment" data-tool="schedule" role="tab" aria-controls="tool-schedule" aria-selected="false" title="课表">
+          <button id="tab-today" class="segment" data-tool="today" role="tab" aria-controls="tool-today" aria-selected="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-schedule"></use></svg>
-            <span>课表</span>
+            <span>今日</span>
           </button>
         </div>
         <section id="tool-calendar" class="tool-panel active" role="tabpanel" aria-labelledby="tab-calendar">
         <div class="home-grid">
           <section class="calendar-section" aria-labelledby="calendar-heading">
-            <div class="calendar-heading">
-              <h2 id="calendar-heading" class="section-title">生活日历</h2>
-              <button id="calendar-today" class="btn">今天</button>
-            </div>
+            <h2 id="calendar-heading" class="section-title">生活日历</h2>
             <div class="calendar-card">
               <div class="calendar-toolbar">
                 <button id="calendar-prev" class="icon-btn" aria-label="上个月" title="上个月">
@@ -153,35 +159,59 @@
           </div>
         </div>
         </section>
-        <section id="tool-schedule" class="tool-panel" role="tabpanel" aria-labelledby="tab-schedule">
-          <div class="schedule-heading">
-            <h2 class="section-title">我的课表</h2>
-            <div class="schedule-actions">
-              <button id="schedule-edit" class="btn">修改</button>
-              <button id="schedule-import" class="btn primary">图片导入</button>
-            </div>
-          </div>
-          <p id="schedule-feedback" class="life-feedback" role="status" hidden></p>
-          <div class="week-picker">
-            <button id="week-prev" class="icon-btn" title="上一周" aria-label="上一周">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
-            </button>
-            <div id="week-label" class="week-label">第10周</div>
-            <button id="week-next" class="icon-btn" title="下一周" aria-label="下一周">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
-            </button>
-          </div>
-          <div class="segmented day-tabs" role="tablist" aria-label="课表星期">
-            <button id="schedule-day-1" class="segment" data-day="1" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周一</button>
-            <button id="schedule-day-2" class="segment" data-day="2" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周二</button>
-            <button id="schedule-day-3" class="segment" data-day="3" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周三</button>
-            <button id="schedule-day-4" class="segment" data-day="4" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周四</button>
-            <button id="schedule-day-5" class="segment" data-day="5" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周五</button>
-            <button id="schedule-day-6" class="segment" data-day="6" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周六</button>
-            <button id="schedule-day-7" class="segment" data-day="7" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周日</button>
-          </div>
-          <div id="schedule-day-panel" role="tabpanel" tabindex="0">
-            <ul id="schedule-list" class="item-list"></ul>
+        <section id="tool-today" class="tool-panel" role="tabpanel" aria-labelledby="tab-today">
+          <div class="today-grid">
+            <section id="calendar-history" class="calendar-history" aria-labelledby="calendar-history-heading" hidden>
+              <h2 id="calendar-history-heading" class="section-title">历史上的今日</h2>
+              <article class="calendar-history-story" aria-live="polite">
+                <p id="calendar-history-year" class="calendar-history-year"></p>
+                <h3 id="calendar-history-title"></h3>
+                <p id="calendar-history-description" class="calendar-history-description"></p>
+              </article>
+              <div class="calendar-history-links">
+                <a id="calendar-history-source" target="_blank" rel="noopener noreferrer">资料来源</a>
+                <a id="calendar-history-license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+              </div>
+            </section>
+            <section id="daily-almanac" class="daily-almanac" aria-labelledby="daily-almanac-heading">
+              <h2 id="daily-almanac-heading" class="section-title">今日宜忌</h2>
+              <p id="daily-almanac-lunar" class="calendar-lunar"></p>
+              <dl class="daily-almanac-list" aria-live="polite">
+                <div><dt>宜</dt><dd id="daily-almanac-yi"></dd></div>
+                <div><dt>忌</dt><dd id="daily-almanac-ji"></dd></div>
+              </dl>
+              <details id="daily-almanac-details" class="daily-almanac-details">
+                <summary>查看宜忌逐项释义</summary>
+                <h3>宜</h3>
+                <dl id="daily-almanac-yi-guide"></dl>
+                <h3>忌</h3>
+                <dl id="daily-almanac-ji-guide"></dl>
+                <a href="https://www.foud.com.tw/modules/tadnews/index.php?nsn=541" target="_blank" rel="noopener noreferrer">通书术语参考</a>
+              </details>
+              <p class="life-hint">黄历宜忌仅供民俗参考。</p>
+            </section>
+            <section class="today-culture" data-culture="poem" aria-labelledby="today-poem-heading" hidden>
+              <h2 id="today-poem-heading" class="section-title">今日诗词</h2>
+              <h3 data-title></h3>
+              <p class="today-culture-meta" data-subtitle></p>
+              <blockquote class="today-poem-excerpt" data-excerpt></blockquote>
+              <p class="today-culture-description" data-description></p>
+              <a data-source target="_blank" rel="noopener noreferrer"></a>
+            </section>
+            <section class="today-culture" data-culture="place" aria-labelledby="today-place-heading" hidden>
+              <h2 id="today-place-heading" class="section-title">今日地域</h2>
+              <h3 data-title></h3>
+              <p class="today-culture-meta" data-subtitle></p>
+              <p class="today-culture-description" data-description></p>
+              <a data-source target="_blank" rel="noopener noreferrer"></a>
+            </section>
+            <section class="today-culture" data-culture="song" aria-labelledby="today-song-heading" hidden>
+              <h2 id="today-song-heading" class="section-title">每日推荐歌曲</h2>
+              <h3 data-title></h3>
+              <p class="today-culture-meta" data-subtitle></p>
+              <p class="today-culture-description" data-description></p>
+              <a data-source target="_blank" rel="noopener noreferrer"></a>
+            </section>
           </div>
         </section>
 
@@ -201,6 +231,11 @@
             <span class="menu-label"><strong>待办</strong><small>查看待完成事项与归档</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
+          <button class="menu-row" type="button" data-open-panel="schedule">
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-schedule"></use></svg></span>
+            <span class="menu-label"><strong>课表</strong><small>查看、修改和导入课程</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
           <button class="menu-row" type="button" data-open-panel="library">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-library"></use></svg></span>
             <span class="menu-label"><strong>资料库</strong><small>整理文字笔记和资料链接</small></span>
@@ -209,6 +244,16 @@
           <button class="menu-row" type="button" data-open-panel="links">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-web"></use></svg></span>
             <span class="menu-label"><strong>网址</strong><small>打开和整理常用网址</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
+          <button class="menu-row" type="button" data-open-panel="texas">
+            <span class="menu-symbol tool-character" aria-hidden="true">♠</span>
+            <span class="menu-label"><strong>德州</strong><small>规则、胜率与剩余牌</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
+          <button class="menu-row" type="button" data-open-panel="yijing">
+            <span class="menu-symbol tool-character" aria-hidden="true">☯</span>
+            <span class="menu-label"><strong>易经</strong><small>小六壬、六爻与卦象</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
@@ -247,6 +292,40 @@
           </details>
           </div>
         </section>
+        <section class="menu-subview" data-subview="schedule" aria-labelledby="heading-schedule" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-schedule" tabindex="-1">课表</h1>
+          </header>
+          <div id="tool-schedule">
+            <div class="schedule-actions">
+              <button id="schedule-edit" class="btn">修改</button>
+              <button id="schedule-import" class="btn primary">图片导入</button>
+            </div>
+            <p id="schedule-feedback" class="life-feedback" role="status" hidden></p>
+            <div class="week-picker">
+              <button id="week-prev" class="icon-btn" title="上一周" aria-label="上一周">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
+              </button>
+              <div id="week-label" class="week-label">第10周</div>
+              <button id="week-next" class="icon-btn" title="下一周" aria-label="下一周">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+              </button>
+            </div>
+            <div class="segmented day-tabs" role="tablist" aria-label="课表星期">
+              <button id="schedule-day-1" class="segment" data-day="1" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周一</button>
+              <button id="schedule-day-2" class="segment" data-day="2" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周二</button>
+              <button id="schedule-day-3" class="segment" data-day="3" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周三</button>
+              <button id="schedule-day-4" class="segment" data-day="4" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周四</button>
+              <button id="schedule-day-5" class="segment" data-day="5" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周五</button>
+              <button id="schedule-day-6" class="segment" data-day="6" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周六</button>
+              <button id="schedule-day-7" class="segment" data-day="7" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周日</button>
+            </div>
+            <div id="schedule-day-panel" role="tabpanel" tabindex="0">
+              <ul id="schedule-list" class="item-list"></ul>
+            </div>
+          </div>
+        </section>
         <section class="menu-subview" data-subview="library" aria-labelledby="heading-library" hidden>
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
@@ -269,6 +348,20 @@
           <ul id="link-list" class="link-list"></ul>
           </div>
         </section>
+        <section class="menu-subview" data-subview="texas" aria-labelledby="heading-texas" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-texas" tabindex="-1">德州</h1>
+          </header>
+          <div id="tool-texas"></div>
+        </section>
+        <section class="menu-subview" data-subview="yijing" aria-labelledby="heading-yijing" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-yijing" tabindex="-1">易经</h1>
+          </header>
+          <div id="tool-yijing"></div>
+        </section>
       </main>
 
       <main id="page-personal" class="page menu-page">
@@ -288,7 +381,12 @@
           <button class="menu-row" type="button" data-open-panel="theme">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-theme"></use></svg></span>
             <span class="menu-label"><strong>主题色</strong></span>
-            <span id="theme-current" class="menu-value">白色</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span id="theme-current" class="menu-value">跟随系统</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
+          <button class="menu-row" type="button" data-open-panel="reminders">
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-calendar"></use></svg></span>
+            <span class="menu-label"><strong>通知提醒</strong></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           <button class="menu-row" type="button" data-open-panel="config" data-open-config>
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-settings"></use></svg></span>
@@ -303,7 +401,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.0.7</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.3.3</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -343,10 +441,28 @@
           </header>
           <fieldset class="theme-options">
             <legend>选择主题</legend>
-            <label><input type="radio" name="mingjun-theme" value="light" checked> <span>白色</span></label>
+            <label><input type="radio" name="mingjun-theme" value="system" checked> <span>跟随系统</span></label>
+            <label><input type="radio" name="mingjun-theme" value="light"> <span>白色</span></label>
             <label><input type="radio" name="mingjun-theme" value="dark"> <span>黑色</span></label>
           </fieldset>
           <p id="theme-feedback" class="life-feedback" role="status"></p>
+        </section>
+        <section class="menu-subview" data-subview="reminders" aria-labelledby="heading-reminders" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-reminders" tabindex="-1">通知提醒</h1>
+          </header>
+          <form id="reminder-form" class="backup-card life-form" aria-describedby="reminder-description" autocomplete="off">
+            <p id="reminder-description" class="life-hint">好友生日提前 5 天在上午 9 点提醒，课程开课前 1 小时提醒，均按北京时间。</p>
+            <label>推送服务地址<input id="reminder-service" type="url" autocapitalize="off" spellcheck="false" inputmode="url"></label>
+            <label>连接码<input id="reminder-token" type="password" autocomplete="off"></label>
+            <p class="life-hint">启用后，生日和课表的提醒所需信息会同步到该服务。</p>
+            <div class="backup-actions">
+              <button id="reminder-enable" class="btn primary" type="submit">启用通知</button>
+              <button id="reminder-disable" class="btn" type="button" disabled>关闭通知</button>
+            </div>
+            <p id="reminder-status" class="life-feedback" role="status"></p>
+          </form>
         </section>
         <section class="menu-subview" data-subview="config" aria-labelledby="heading-config" hidden>
           <header class="subview-heading">
@@ -368,10 +484,22 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.0.7</h2>
+            <h2>MingJun 2.3.3</h2>
             <ul>
+              <li>任务页左滑打开对话历史，在历史页右滑返回任务。</li>
+              <li>直接告诉小P 好友生日、日程或待办，小P 会把识别出的事项写入对应记录。</li>
+              <li>输入栏加号展开照片、文件和联网入口。照片与文件在发送前可预览或移除。</li>
+              <li>语音输入支持按住说话、松开转写。</li>
+              <li>小P 对话改为无气泡文本，支持语音、图片文字、文件文本与联网检索。</li>
+              <li>资料库新增诗词和地域特色，易经补充解析，德州可查看会击败当前牌面的对手手牌。</li>
+              <li>任务设为首页。小P 可以在本机处理日程、待办和好友生日。模型配置可选择记住 API Key。</li>
+              <li>今日新增诗词、地域和歌曲推荐，黄历可展开查看逐项释义。</li>
+              <li>「信息 → 今日」显示历史上的今日和黄历宜忌，课表入口移至「工具」。</li>
+              <li>主题默认跟随系统。</li>
+              <li>小P 优先参考相关资料库条目，工具新增德州和易经。</li>
+              <li>接入推送服务后，可开启好友生日和课程提醒。</li>
+              <li>主题色可手动切换黑白，任务页移除标题下方横线和快捷提示按钮。</li>
               <li>新增小P 对话、历史记录、模型 API 配置和记忆库。</li>
-              <li>日历与课表集中在「信息」，「工具」汇集账号、待办、资料库和网址。</li>
               <li>新增黑白主题及包含新资料的一键导出，支持导入旧版备份。</li>
               <li>统一底栏、目录和操作图标，更新小P 标志。</li>
               <li>小P 直接连接 DeepSeek，在配置页填写 API Key 即可使用。</li>
@@ -500,24 +628,33 @@
     </div>
   </dialog>
   <script src="Applexddd_农历历法_20261108_v1.0.js"></script>
-  <script src="Applexddd_日历_20261108_v1.0.js?v=1.16"></script>
+  <script src="Applexddd_日历_20261108_v1.0.js?v=2.1.1"></script>
   <script src="Applexddd_课表导入_20261108_v1.0.js"></script>
   <script src="Applexddd_图片识别_20261108_v1.0.js"></script>
   <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=1.9"></script>
   <script src="Applexddd_日程识别_20261108_v1.0.js?v=1.15"></script>
   <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=1.15"></script>
-  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.0.6"></script>
+  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.3.3"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
-  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.0"></script>
-  <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.0"></script>
+  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.3.2"></script>
+  <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.0.8"></script>
   <script src="Applexddd_待办管理_20261119_v1.0.js"></script>
-  <script src="Applexddd_课表日期_20261119_v1.0.js"></script>
-  <script src="app.js?v=2.0.1"></script>
-  <script src="Applexddd_资料库_20261120_v1.0.js"></script>
+  <script src="Applexddd_课表日期_20261119_v1.0.js?v=2.0.9"></script>
+  <script src="Applexddd_提醒界面_20261121_v1.0.js"></script>
+  <script src="Applexddd_历史上的今日_20261130_v1.0.js?v=2.2.0"></script>
+  <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
+  <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.3.0"></script>
+  <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.3.3"></script>
+  <script src="app.js?v=2.2.0"></script>
+  <script src="Applexddd_资料库_20261120_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_回复图片_20261120_v1.0.js"></script>
   <script src="Applexddd_回复排版_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_对话流_20261120_v1.0.js?v=2.0.7"></script>
-  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.0.7"></script>
+  <script src="Applexddd_小P联网检索_20261130_v1.0.js"></script>
+  <script src="Applexddd_小P多媒体输入_20261130_v1.0.js?v=2.3.3"></script>
+  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.3.3"></script>
+  <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
+  <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
 </body>
 </html>

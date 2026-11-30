@@ -1,0 +1,343 @@
+#tool-texas {
+  display: grid;
+  gap: 12px;
+}
+
+.texas-panel {
+  min-width: 0;
+}
+
+.texas-panel h3 {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.texas-panel summary {
+  font-size: 17px;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.texas-panel summary span {
+  margin-inline-start: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 540;
+}
+
+.texas-panel summary + .texas-hint,
+.texas-rankings + .texas-hint {
+  margin-top: 12px;
+}
+
+.texas-hint {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.texas-hint a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.texas-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-top: 16px;
+}
+
+.texas-slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.texas-slot-row .texas-slot {
+  width: 44px;
+  padding: 0;
+  min-height: 48px;
+  font-size: 17px;
+}
+
+.texas-picker {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.texas-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.texas-picker-header .btn {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 6px;
+}
+
+.texas-suits,
+.texas-cards {
+  display: grid;
+  gap: 5px;
+}
+
+.texas-suits {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 7px;
+}
+
+.texas-suits .btn {
+  padding: 0;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.texas-cards {
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+}
+
+.texas-cards .texas-card {
+  padding: 0;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+#tool-texas [data-red="true"] {
+  color: var(--danger);
+}
+
+.texas-panel .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.texas-panel .btn:disabled,
+.texas-panel .btn[aria-disabled="true"] {
+  color: var(--muted);
+  opacity: .48;
+  cursor: default;
+}
+
+.texas-cards .btn[aria-disabled="true"] {
+  text-decoration: line-through;
+}
+
+.texas-actions {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  align-items: end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.texas-actions label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.texas-actions select {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 16px;
+}
+
+.texas-result {
+  margin-top: 13px;
+}
+
+.texas-odds:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.texas-odds > div {
+  padding: 9px 6px;
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  text-align: center;
+}
+
+.texas-odds dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.texas-odds dd {
+  margin-top: 3px;
+  color: var(--ink);
+  font-size: clamp(17px, 4.5vw, 23px);
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.texas-analysis {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  line-height: 1.6;
+}
+
+.texas-analysis p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.texas-analysis .texas-method {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.texas-threats {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.texas-threats h4 {
+  font-size: 15px;
+}
+
+.texas-threats .texas-hint {
+  font-size: 13px;
+}
+
+.texas-single-threats,
+.texas-paired-threats {
+  margin-top: 10px;
+}
+
+.texas-single-threats h5,
+.texas-paired-threats summary {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.texas-paired-threats summary {
+  padding-block: 8px;
+}
+
+.texas-threat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  list-style: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.texas-threat-list li {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+
+.texas-paired-threats .texas-threat-list {
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.texas-remaining {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.texas-remaining dt {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.texas-remaining dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.texas-remaining dd span {
+  min-width: 32px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.texas-rules {
+  padding-inline-start: 20px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.texas-rules li + li {
+  margin-top: 5px;
+}
+
+.texas-rank-heading {
+  margin-top: 16px;
+}
+
+.texas-rankings {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.texas-rankings > div {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.texas-rankings dt {
+  font-weight: 650;
+}
+
+.texas-rankings dd {
+  color: var(--muted);
+}
+
+@media (max-width: 450px) {
+  .texas-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .texas-actions label {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 375px) and (max-width: 450px) {
+  .texas-cards {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 740px) {
+  .texas-cards {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+  }
+}
