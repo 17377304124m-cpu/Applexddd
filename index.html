@@ -32,8 +32,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=2.3.4">
-  <link rel="stylesheet" href="Applexddd_小P界面_20261120_v1.0.css?v=2.3.3">
+  <link rel="stylesheet" href="styles.css?v=2.3.5">
+  <link rel="stylesheet" href="Applexddd_小P界面_20261120_v1.0.css?v=2.3.5">
   <link rel="stylesheet" href="Applexddd_小P多媒体输入_20261130_v1.0.css?v=2.3.3">
   <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.3.0">
   <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.3.0">
@@ -50,6 +50,17 @@
     <symbol id="mj-icon-todo" viewBox="0 0 24 24"><g><path d="M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4"/><rect width="6" height="6" x="3" y="4" rx="1"/></g></symbol>
     <symbol id="mj-icon-library" viewBox="0 0 24 24"><path d="M12 7v14m-9-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z"/></symbol>
     <symbol id="mj-icon-web" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20"/></g></symbol>
+    <symbol id="mj-icon-playing-cards" viewBox="0 0 24 24">
+      <path d="M8 6H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"/>
+      <rect x="8" y="2" width="13" height="16" rx="2"/>
+      <path d="m14.5 6.5 2.6 3.5-2.6 3.5-2.6-3.5z"/>
+    </symbol>
+    <symbol id="mj-icon-yin-yang" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/>
+      <circle cx="12" cy="7.5" r="1.05" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="16.5" r="1.05" fill="currentColor" stroke="none"/>
+    </symbol>
     <symbol id="mj-icon-backup" viewBox="0 0 24 24"><g><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4"/></g></symbol>
     <symbol id="mj-icon-theme" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12z"/></g></symbol>
     <symbol id="mj-icon-settings" viewBox="0 0 24 24"><path d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"/></symbol>
@@ -248,12 +259,12 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           <button class="menu-row" type="button" data-open-panel="texas">
-            <span class="menu-symbol tool-character" aria-hidden="true">♠</span>
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-playing-cards"></use></svg></span>
             <span class="menu-label"><strong>德州</strong><small>规则、胜率与剩余牌</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           <button class="menu-row" type="button" data-open-panel="yijing">
-            <span class="menu-symbol tool-character" aria-hidden="true">☯</span>
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-yin-yang"></use></svg></span>
             <span class="menu-label"><strong>易经</strong><small>小六壬、六爻与卦象</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
@@ -402,7 +413,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.3.4</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.3.5</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -485,8 +496,9 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.3.4</h2>
+            <h2>MingJun 2.3.5</h2>
             <ul>
+              <li>任务页标题区左滑可打开对话历史，历史页支持右滑返回。德州和易经改为单色线条图标。</li>
               <li>日历的日期安排支持删除个人日程和好友生日。</li>
               <li>任务页左滑打开对话历史，在历史页右滑返回任务。</li>
               <li>直接告诉小P 好友生日、日程或待办，小P 会把识别出的事项写入对应记录。</li>
@@ -507,7 +519,7 @@
               <li>小P 直接连接 DeepSeek，在配置页填写 API Key 即可使用。</li>
               <li>小P 回复支持复制文本和图片，修复历史侧栏的焦点黑框和手机键盘遮挡。</li>
               <li>小P 支持流式思考和回复，历史与新回复统一排版。模型菜单缩小，聊天头像单独显示。</li>
-              <li>输入框上方可切换 DeepSeek Flash 和 V4 Pro；侧栏可新建对话和右滑删除历史。</li>
+              <li>输入框上方可切换 DeepSeek Flash 和 V4 Pro。对话历史中可以新建对话，左滑单条记录可露出删除按钮。</li>
             </ul>
           </article>
         </section>
@@ -636,7 +648,7 @@
   <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=1.9"></script>
   <script src="Applexddd_日程识别_20261108_v1.0.js?v=1.15"></script>
   <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=1.15"></script>
-  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.3.3"></script>
+  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.3.5"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
   <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.3.2"></script>
@@ -655,7 +667,7 @@
   <script src="Applexddd_对话流_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_小P联网检索_20261130_v1.0.js"></script>
   <script src="Applexddd_小P多媒体输入_20261130_v1.0.js?v=2.3.3"></script>
-  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.3.3"></script>
+  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.3.5"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
 </body>

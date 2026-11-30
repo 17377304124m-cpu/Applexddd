@@ -162,7 +162,6 @@ textarea { resize: vertical; }
 .menu-row > svg { flex: 0 0 16px; width: 16px; height: 16px; color: var(--muted); }
 .menu-symbol { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: var(--surface-soft); }
 .menu-symbol svg { width: 21px; height: 21px; }
-.menu-symbol.tool-character { font-size: 21px; font-variant-emoji: text; }
 .menu-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .menu-label strong { display: block; font-size: 16px; font-weight: 650; line-height: 1.4; }
 .menu-label small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }

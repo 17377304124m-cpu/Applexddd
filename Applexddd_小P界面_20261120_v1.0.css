@@ -33,6 +33,7 @@ body:has(#page-task.active.p-keyboard-open) .tabbar { visibility: hidden; }
   align-items: center;
   gap: 16px;
   padding: 6px 0 12px;
+  touch-action: pan-y pinch-zoom;
 }
 
 .p-chat-heading {
@@ -542,11 +543,16 @@ body:has(.p-history[open]) .p-workspace {
 }
 
 .p-history-edge {
-  touch-action: pan-y;
-  cursor: grab;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: pan-y pinch-zoom;
+  cursor: pointer;
   user-select: none;
 }
 
+.p-history-edge:focus-visible { outline-offset: -2px; }
+.p-history-header { display: flex; align-items: center; gap: 12px; }
 .p-history-inner h2 { font-size: 22px; }
 .p-history-new { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .p-history-new svg { width: 19px; height: 19px; }

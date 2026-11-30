@@ -97,7 +97,8 @@
       </section>
       <dialog class="p-history" id="p-chat-history" aria-labelledby="p-history-title">
         <div class="p-history-inner">
-          <header>
+          <header class="p-history-header">
+            <button type="button" class="p-icon-btn p-history-return" aria-label="返回任务" title="返回任务"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h2 id="p-history-title" tabindex="-1" autofocus>对话历史</h2>
           </header>
           <button type="button" class="p-secondary p-history-new">
@@ -106,7 +107,7 @@
           <div class="p-history-list"></div>
           <p class="p-history-status life-feedback" role="status"></p>
         </div>
-        <div class="p-history-edge" aria-hidden="true"></div>
+        <button type="button" class="p-history-edge" aria-label="关闭对话历史"></button>
       </dialog>
       <dialog class="life-dialog p-image-preview" id="p-image-preview" aria-labelledby="p-image-title">
         <div class="life-dialog-body">
@@ -952,8 +953,11 @@
     }
 
     historyButton.addEventListener('click', openHistory);
-    MobileSwipes.bindTask(task.querySelector('.p-workspace'), () => {
+    MobileSwipes.bindTask(task, () => {
       if (task.classList.contains('active') && !task.classList.contains('p-keyboard-open')) openHistory();
+    });
+    history.querySelectorAll('.p-history-return, .p-history-edge').forEach(button => {
+      button.addEventListener('click', () => history.close());
     });
     history.addEventListener('close', () => {
       if (task.classList.contains('active')) historyButton.focus({ preventScroll: true });
