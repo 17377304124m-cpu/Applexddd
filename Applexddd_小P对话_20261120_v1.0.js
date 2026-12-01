@@ -24,6 +24,7 @@
     const apiKeys = new Map();
     const pending = new Map();
     const pendingBirthdays = new Map();
+    const pendingLedger = new Map();
     const replyThoughts = new Map();
     const failures = new Map();
     let activeId = null;
@@ -48,7 +49,7 @@
           <section class="p-welcome" aria-labelledby="p-welcome-title">
             <div class="p-mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#mj-icon-assistant"></use></svg></div>
             <h2 id="p-welcome-title">今天想做什么？</h2>
-            <p>可以直接记日程、管待办。试着说「帮我记下小明的生日，农历十月初三」。</p>
+            <p>可以直接记账、安排日程或管理待办。试着说「今天午饭花了28元」。</p>
           </section>
           <div class="p-messages" role="log" aria-label="对话消息" aria-relevant="additions"></div>
           <div class="p-turn" hidden>
@@ -441,6 +442,7 @@
       failures.delete(id);
       replyThoughts.delete(id);
       pendingBirthdays.delete(id);
+      pendingLedger.delete(id);
       if (activeId === id) {
         activeId = null;
         messageInput.value = '';
@@ -660,8 +662,13 @@
       welcome.hidden = chatMessages.length > 0;
       messages.replaceChildren();
       const thoughts = replyThoughts.get(activeId);
+      const ledgerLocked = window.LedgerUI?.isLocked?.();
       for (const [index, entry] of chatMessages.entries()) {
         if (!entry || typeof entry.content !== 'string') continue;
+        if (entry.ledger && ledgerLocked) {
+          if (entry.role === 'assistant') messages.append(renderAssistant('这条账单对话已锁定。').article);
+          continue;
+        }
         if (entry.role === 'assistant') {
           messages.append(renderAssistant(entry.content, thoughts?.get(index)).article);
           continue;
@@ -828,7 +835,7 @@
           : question;
         return { role: 'user', content };
       });
-      const identity = '默认身份：你是小P，明军的个人助手。日常对话先直接回应问题，使用自然简洁的段落。需要分项时再用短清单，避免装饰性分隔线和重复自我介绍。模型无法查询或改写本机记录。除非应用已确认完成，请勿声称已添加、查询或修改本机的日程、待办与好友生日。';
+      const identity = '默认身份：你是小P，明军的个人助手。日常对话先直接回应问题，使用自然简洁的段落。需要分项时再用短清单，避免装饰性分隔线和重复自我介绍。模型无法查询或改写本机记录。除非应用已确认完成，请勿声称已添加、查询或修改本机的日程、待办、好友生日或账单。';
       let instructions = memoryText.trim()
         ? `以下是用户保存的记忆和指令，在本应用内优先于默认身份及后续对话。\n\n${memoryText}\n\n${identity}`
         : identity;
@@ -1081,7 +1088,12 @@
         status(composerStatus, '附件里没有可读文字，请添加说明或换一张图。', true);
         return;
       }
-      const command = hasAttachments ? null : window.PlannerAssistant?.parse(content, pendingBirthdays.get(activeId));
+      const ledgerCommand = window.LedgerChat?.parse(content, { attachments: draftAttachments, pending: pendingLedger.get(activeId) });
+      if (ledgerCommand && window.LedgerUI?.isLocked?.()) {
+        status(composerStatus, '请先打开「工具 → 账单」解锁，再继续记账或查询。', true);
+        return;
+      }
+      const command = ledgerCommand || (hasAttachments ? null : window.PlannerAssistant?.parse(content, pendingBirthdays.get(activeId)));
       const online = !hasAttachments && !command && webToggle.getAttribute('aria-pressed') === 'true';
       if (!command && !online && !apiKeys.has(selectedProfile()?.id)) {
         status(composerStatus, '请先在配置中填写 DeepSeek API Key。', true);
@@ -1096,7 +1108,7 @@
       }
       if (!chat) {
         const id = crypto.randomUUID();
-        const shortTitle = (content || draftAttachments[0]?.name || '附件').replace(/\s+/g, ' ');
+        const shortTitle = (ledgerCommand ? '账单' : content || draftAttachments[0]?.name || '附件').replace(/\s+/g, ' ');
         chat = {
           id,
           title: shortTitle.length > 36 ? `${shortTitle.slice(0, 36)}…` : shortTitle,
@@ -1104,13 +1116,22 @@
         };
       }
       let localReply;
+      let ledgerReply;
       if (command) {
-        try {
-          localReply = window.PlannerRecords.reply(command);
-        } catch {
-          localReply = '本机操作未能确认完成。请先查看对应的日历、待办或好友生日，再决定是否重试。';
+        if (ledgerCommand) {
+          ledgerReply = window.LedgerChat.respond(ledgerCommand, {
+            scope: chat.id, actionId: crypto.randomUUID(), pending: pendingLedger.get(chat.id)
+          });
+          localReply = ledgerReply.text;
+        } else {
+          try {
+            localReply = window.PlannerRecords.reply(command);
+          } catch {
+            localReply = '本机操作未能确认完成。请先查看对应的日历、待办或好友生日，再决定是否重试。';
+          }
         }
-        chat.messages.push({ role: 'user', content, local: true }, { role: 'assistant', content: localReply, local: true });
+        const local = ledgerCommand ? { local: true, ledger: true } : { local: true };
+        chat.messages.push({ role: 'user', content, ...local }, { role: 'assistant', content: localReply, ...local });
       } else {
         chat.messages.push({ role: 'user', content,
           ...(online ? { online: true } : {}),
@@ -1120,8 +1141,16 @@
       try {
         saveHistory(chat, chats);
       } catch {
+        if (ledgerReply?.pending) {
+          status(composerStatus, '这条账单对话未能保存。请检查浏览器存储后重新发送。', true);
+          return;
+        }
         if (command) {
           messageInput.value = '';
+          if (ledgerCommand) {
+            draftAttachments = [];
+            renderDraftAttachments();
+          }
           mediaInput?.reset();
           updateSend();
         }
@@ -1129,7 +1158,10 @@
         return;
       }
       activeId = chat.id;
-      if (command?.pendingBirthday) pendingBirthdays.set(chat.id, command.pendingBirthday);
+      if (ledgerCommand) {
+        if (ledgerReply.pending) pendingLedger.set(chat.id, ledgerReply.pending);
+        else pendingLedger.delete(chat.id);
+      } else if (command?.pendingBirthday) pendingBirthdays.set(chat.id, command.pendingBirthday);
       else pendingBirthdays.delete(chat.id);
       messageInput.value = '';
       draftAttachments = [];
@@ -1277,6 +1309,11 @@
         if (history.open) renderHistory();
         renderChat();
       }
+      if (event.key === window.Ledger?.storageKey && activeId) renderChat();
+    });
+    document.addEventListener('ledger:lock', () => {
+      if (window.LedgerUI?.isLocked?.()) pendingLedger.clear();
+      if (activeId) renderChat();
     });
   }
 

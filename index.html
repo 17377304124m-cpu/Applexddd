@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="Applexddd_小P多媒体输入_20261130_v1.0.css?v=2.3.3">
   <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.3.0">
   <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.3.0">
+  <link rel="stylesheet" href="Applexddd_账单界面_20261201_v1.0.css">
 </head>
 <body>
   <!-- Lucide 图标许可见 Applexddd_图标许可_20261120_v1.0.md。 -->
@@ -54,6 +55,9 @@
       <path d="M8 6H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"/>
       <rect x="8" y="2" width="13" height="16" rx="2"/>
       <path d="m14.5 6.5 2.6 3.5-2.6 3.5-2.6-3.5z"/>
+    </symbol>
+    <symbol id="mj-icon-ledger" viewBox="0 0 24 24">
+      <path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21V3Zm4 5h6m-6 4h6m-6 4h3" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
     <symbol id="mj-icon-yin-yang" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9"/>
@@ -233,6 +237,11 @@
         <div data-section-menu>
           <header class="page-heading"><h1>工具</h1></header>
           <div class="menu-list" aria-label="工具列表">
+          <button class="menu-row" type="button" data-open-panel="ledger">
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-ledger"></use></svg></span>
+            <span class="menu-label"><strong>账单</strong><small>记录收支，查看预算和统计</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
           <button class="menu-row" type="button" data-open-panel="account">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-key"></use></svg></span>
             <span class="menu-label"><strong>账号</strong><small>管理账号、密码和验证码</small></span>
@@ -270,6 +279,13 @@
           </button>
           </div>
         </div>
+        <section class="menu-subview" data-subview="ledger" aria-labelledby="heading-ledger" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-ledger" tabindex="-1">账单</h1>
+          </header>
+          <div id="ledger-tool"></div>
+        </section>
         <section class="menu-subview" data-subview="account" aria-labelledby="heading-account" hidden>
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
@@ -413,7 +429,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.3.5</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.4.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -442,7 +458,7 @@
               <button id="backup-import" class="btn" type="button">一键导入</button>
             </div>
             <input id="backup-file" type="file" accept=".json,application/json" hidden>
-            <p class="life-hint">备份包含账号密码和验证器密钥，请妥善保存。数据仅在本机处理。</p>
+            <p class="life-hint">备份包含账单、账号密码和验证器密钥，请妥善保存。数据仅在本机处理。</p>
             <p id="backup-feedback" class="life-feedback" role="status"></p>
           </section>
         </section>
@@ -496,8 +512,9 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.3.5</h2>
+            <h2>MingJun 2.4.0</h2>
             <ul>
+              <li>工具新增账单，支持小P 对话记账、收支日历、预算、统计和周期账单。</li>
               <li>任务页标题区左滑可打开对话历史，历史页支持右滑返回。德州和易经改为单色线条图标。</li>
               <li>日历的日期安排支持删除个人日程和好友生日。</li>
               <li>任务页左滑打开对话历史，在历史页右滑返回任务。</li>
@@ -534,7 +551,7 @@
         <button id="backup-close" class="icon-btn" type="button" aria-label="关闭恢复数据"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg></button>
       </div>
       <div id="backup-summary"></div>
-      <p id="backup-replace-hint" class="life-hint">将用备份替换此浏览器中的资料、生日、事件、待办、课表、账号和链接，不合并现有记录。建议先导出当前数据。</p>
+      <p id="backup-replace-hint" class="life-hint">确认后将用备份替换上方列出的本机数据。可先导出当前数据留存。</p>
       <p id="backup-restore-feedback" class="life-feedback" role="status"></p>
       <div class="backup-actions">
         <button id="backup-cancel" class="btn" type="button">取消</button>
@@ -651,8 +668,9 @@
   <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.3.5"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
-  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.3.2"></script>
-  <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.0.8"></script>
+  <script src="Applexddd_账单数据_20261201_v1.0.js"></script>
+  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.4.0"></script>
+  <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.4.0"></script>
   <script src="Applexddd_待办管理_20261119_v1.0.js"></script>
   <script src="Applexddd_课表日期_20261119_v1.0.js?v=2.0.9"></script>
   <script src="Applexddd_提醒界面_20261121_v1.0.js"></script>
@@ -660,14 +678,17 @@
   <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.3.3"></script>
-  <script src="app.js?v=2.3.4"></script>
+  <script src="app.js?v=2.4.0"></script>
+  <script src="Applexddd_账单界面_20261201_v1.0.js"></script>
+  <script src="Applexddd_账单文件_20261201_v1.0.js"></script>
   <script src="Applexddd_资料库_20261120_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_回复图片_20261120_v1.0.js"></script>
   <script src="Applexddd_回复排版_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_对话流_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_小P联网检索_20261130_v1.0.js"></script>
   <script src="Applexddd_小P多媒体输入_20261130_v1.0.js?v=2.3.3"></script>
-  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.3.5"></script>
+  <script src="Applexddd_账单对话_20261201_v1.0.js?v=2.4.0"></script>
+  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.4.0"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
 </body>

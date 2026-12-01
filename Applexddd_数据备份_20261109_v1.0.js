@@ -3,6 +3,7 @@
 
   var legacyKeys = ['profile', 'links', 'todos', 'scheduleWeek', 'accounts', 'birthdays', 'personalEvents', 'importedSchedule'];
   var currentKeys = legacyKeys.concat(['library', 'memory', 'chatHistory', 'theme']);
+  var ledgerKeys = currentKeys.concat('ledger');
 
   function check(condition, label) {
     if (!condition) throw new Error(label + '格式不正确，请选择完整的生活助理备份文件。');
@@ -131,6 +132,7 @@
       items(chat.messages, '聊天消息', function (message) {
         check((message.role === 'user' || message.role === 'assistant') && text(message.content) &&
           (message.local === undefined || message.local === true) &&
+          (message.ledger === undefined || (message.ledger === true && message.local === true)) &&
           (message.online === undefined || (message.online === true && message.role === 'user' && !message.local)), '聊天消息');
         if (message.attachments !== undefined) {
           check(message.role === 'user' && !message.local && !message.online && Array.isArray(message.attachments) &&
@@ -177,7 +179,7 @@
         return {
           id: entry.id, title: entry.title, updatedAt: entry.updatedAt,
           messages: entry.messages.map(function (message) {
-            var saved = pick(message, ['role', 'content', 'local', 'online']);
+            var saved = pick(message, ['role', 'content', 'local', 'online', 'ledger']);
             if (message.attachments !== undefined) {
               saved.attachments = message.attachments.map(function (attachment) {
                 return pick(attachment, ['kind', 'name', 'text', 'thumbnail']);
@@ -193,12 +195,18 @@
 
   function validateEnvelope(backup) {
     check(object(backup) && backup.format === 'Applexddd.backup', '备份文件');
-    if (backup.version !== 1 && backup.version !== 2) throw new Error('不支持此备份版本，请使用兼容版本的生活助理。');
+    if (![1, 2, 3].includes(backup.version)) throw new Error('不支持此备份版本，请使用兼容版本的生活助理。');
     check(validTimestamp(backup.exportedAt), '备份时间');
-    var isCurrent = backup.version === 2;
-    validateLegacyData(backup.data, isCurrent ? currentKeys : legacyKeys);
+    var isCurrent = backup.version >= 2;
+    validateLegacyData(backup.data, backup.version === 3 ? ledgerKeys : isCurrent ? currentKeys : legacyKeys);
     if (isCurrent) validateCurrentData(backup.data);
     var snapshot = isCurrent ? currentSnapshot(backup.data) : backup.data;
+    if (backup.version === 3) {
+      try {
+        var ledger = root.Ledger || require('./Applexddd_账单数据_20261201_v1.0.js');
+        snapshot.ledger = ledger.validate(backup.data.ledger);
+      } catch (error) { check(false, '账单'); }
+    }
     return {
       format: 'Applexddd.backup', version: backup.version, exportedAt: backup.exportedAt,
       data: JSON.parse(JSON.stringify(snapshot))
@@ -206,7 +214,8 @@
   }
 
   function create(data, exportedAt) {
-    return validateEnvelope({ format: 'Applexddd.backup', version: 2, exportedAt: exportedAt, data: data });
+    var version = object(data) && Object.prototype.hasOwnProperty.call(data, 'ledger') ? 3 : 2;
+    return validateEnvelope({ format: 'Applexddd.backup', version: version, exportedAt: exportedAt, data: data });
   }
 
   function parse(source) {
@@ -221,7 +230,7 @@
   function restore(storage, backup) {
     var validated = validateEnvelope(backup);
     var data = validated.data;
-    var keys = validated.version === 2 ? currentKeys : legacyKeys;
+    var keys = validated.version === 3 ? ledgerKeys : validated.version === 2 ? currentKeys : legacyKeys;
     var previous = {};
     var next = {};
     try {

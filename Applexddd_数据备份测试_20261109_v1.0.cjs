@@ -84,6 +84,28 @@ test('聊天备份还原保留本机事务标记，避免将私人记录补进�
   assert.deepEqual(JSON.parse(restored.getItem('chatHistory')), source.chatHistory);
 });
 
+test('账单随新版备份恢复，旧版备份恢复保留本机账单', () => {
+  const source = data();
+  const ledger = require('./Applexddd_账单数据_20261201_v1.0.js');
+  source.ledger = ledger.create();
+  ledger.put(source.ledger, 'entries', {
+    id: 'bill-1', bookId: 'personal', type: 'expense', date: '2026-12-01', amountCents: 1250,
+    accountId: 'cash', categoryId: 'expense-1', note: '午餐', tags: ['示例'], source: 'chat', sourceId: 'message-1'
+  });
+  source.chatHistory.push({ id: 'bill-chat', title: '账单', updatedAt: exportedAt, messages: [
+    { role: 'user', content: '午餐花了18元', local: true, ledger: true }
+  ] });
+  const target = memoryStorage();
+  const created = api().create(source, exportedAt);
+  assert.equal(created.version, 3);
+  api().restore(target, api().parse(JSON.stringify(created)));
+  assert.deepEqual(JSON.parse(target.getItem('ledger')), source.ledger);
+  assert.equal(JSON.parse(target.getItem('chatHistory'))[0].messages[0].ledger, true);
+  api().restore(target, api().create(data(), exportedAt));
+  assert.deepEqual(JSON.parse(target.getItem('ledger')), source.ledger);
+  assert.throws(() => api().create({ ...source, ledger: { version: 1 } }, exportedAt), /账单/);
+});
+
 test('聊天附件随备份往返恢复，文件原件字段不会导出', () => {
   const thumbnail = 'data:image/jpeg;base64,/9j/2Q==';
   const attachments = [
@@ -168,7 +190,7 @@ test('执行脚本、未知协议、缺少目标和伪装的恶意链接均拒�
 test('损坏文件、其他应用文件、不支持版本和缺少数据类别均拒绝', () => {
   assert.throws(() => api().parse('{'), /备份/);
   assert.throws(() => api().parse(JSON.stringify(envelope({ format: 'other' }))), /备份/);
-  assert.throws(() => api().parse(JSON.stringify(envelope({ version: 3 }))), /版本/);
+  assert.throws(() => api().parse(JSON.stringify(envelope({ version: 4 }))), /版本/);
   const source = legacyData(); delete source.accounts;
   assert.throws(() => api().parse(JSON.stringify(envelope({ data: source }))), /数据|账号/);
 });
@@ -316,7 +338,7 @@ test('中途保存失败时回滚已修改键，旧原始字符串及未知键�
 
 test('存储读取被拒或导入验证失败时不产生部分写入', () => {
   const store = memoryStorage({ profile: '{"old":true}', unrelated: '保留' }); const before = store.snapshot();
-  const invalid = envelope({ version: 3 });
+  const invalid = envelope({ version: 4 });
   assert.throws(() => api().restore(store, invalid), /版本/);
   assert.deepEqual(store.snapshot(), before);
   store.getItem = function () { throw Error('blocked'); };

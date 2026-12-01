@@ -14,6 +14,10 @@
 
     exportButton.addEventListener('click', function () {
       feedback.textContent = '';
+      if (root.LedgerUI?.isLocked()) {
+        feedback.textContent = '请先在「工具 → 账单」解锁，再导出完整备份。';
+        return;
+      }
       var url;
       var anchor;
       try {
@@ -74,7 +78,7 @@
           ['账号', data.accounts.length + '个'],
           ['常用链接', data.links.length + '个']
         ];
-        if (pending.version === 2) {
+        if (pending.version >= 2) {
           var themeLabels = { light: '浅色', dark: '深色', system: '跟随系统' };
           rows.push(
             ['资料库', data.library.length + '条'],
@@ -83,6 +87,7 @@
             ['主题', themeLabels[data.theme]]
           );
         }
+        if (pending.version === 3) rows.push(['账单', data.ledger.books.length + '个账本，' + data.ledger.entries.length + '笔流水']);
         rows.forEach(function (item) {
           var row = document.createElement('div');
           var label = document.createElement('dt');
@@ -93,9 +98,11 @@
           counts.appendChild(row);
         });
         summary.appendChild(counts);
-        document.getElementById('backup-replace-hint').textContent = pending.version === 1
-          ? '这是旧版备份。确认后将替换上方列出的数据，保留本机的资料库、记忆、聊天记录和主题。'
-          : '确认后将替换上方列出的本机数据。可先导出当前数据留存。';
+        var replaceHint = pending.version === 3
+          ? '确认后将替换上方列出的本机数据。可先导出当前数据留存。'
+          : '这是旧版备份。确认后将替换上方列出的数据，保留本机账单。';
+        if (pending.version === 1) replaceHint = '这是第 1 版备份。确认后将替换上方列出的数据，保留本机账单、资料库、记忆、聊天记录和主题。';
+        document.getElementById('backup-replace-hint').textContent = replaceHint;
         confirmButton.disabled = false;
         dialog.showModal();
         document.getElementById('backup-cancel').focus();

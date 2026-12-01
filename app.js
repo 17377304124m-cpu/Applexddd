@@ -1138,7 +1138,7 @@
         accounts: accounts, birthdays: birthdays, personalEvents: personalEvents,
         importedSchedule: { version: 1, courses: COURSES },
         library: store.get('library', []), memory: store.get('memory', ''),
-        chatHistory: store.get('chatHistory', []), theme: theme
+        chatHistory: store.get('chatHistory', []), theme: theme, ledger: Ledger.read(localStorage)
       };
     }
   });
