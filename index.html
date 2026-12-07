@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.6.1">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.7.0">
+  <link rel="stylesheet" href="styles.css?v=2.7.1">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -118,10 +118,8 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
               </span>
             </button>
-            <span class="weather-source">
-              <a href="https://open-meteo.com/en/licence" aria-label="天气数据来源及许可：Open-Meteo，温度显示为整数" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
-              <span id="weather-notice" role="status"></span>
-            </span>
+            <a class="weather-credit" href="https://open-meteo.com/en/licence" aria-label="天气数据来源及许可：Open-Meteo，温度显示为整数" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></a>
+            <span id="weather-notice" class="weather-notice" role="status"></span>
           </div>
           <time id="home-date" class="heading-stamp date-stamp"><span id="home-date-day" class="heading-stamp-value"></span><span id="home-date-label" class="heading-stamp-label"></span></time>
         </header>
@@ -475,7 +473,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.7.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.7.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -549,7 +547,7 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.7.0</h2>
+            <h2>MingJun 2.7.1</h2>
             <ul>
               <li>信息页新增可切换地区的天气卡，日历与今日采用滑块切换。</li>
               <li>新增表单支持底部抽屉，删除记录前会显示确认弹窗，账号可按平台或账号搜索。</li>
@@ -607,7 +605,7 @@
       </form>
       <p id="weather-region-message" class="life-feedback" role="status"></p>
       <ul id="weather-region-results" class="weather-region-results" aria-label="地区搜索结果"></ul>
-      <p class="weather-search-source">地区数据来自 <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
+      <p class="weather-search-source">天气来自 <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">Open-Meteo</a>，温度显示为整数。地区数据来自 <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>。</p>
     </div>
   </dialog>
 
