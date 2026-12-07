@@ -428,11 +428,12 @@
       row.querySelector('.p-history-delete').hidden = !opened;
     }
 
-    function deleteHistoryChat(id) {
+    async function deleteHistoryChat(id) {
       const chat = readHistory().find(item => item.id === id);
-      if (!chat || !window.confirm(`删除对话「${chat.title}」？`)) return;
+      if (!chat || !await AppDialogs.confirmDelete(`删除对话「${chat.title}」？`)) return;
       const chats = readHistory();
       const index = chats.findIndex(chat => chat.id === id);
+      if (index < 0) return;
       try {
         localStorage.setItem('chatHistory', JSON.stringify(chats.filter(chat => chat.id !== id)));
       } catch {

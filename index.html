@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.6.1">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.6.1">
+  <link rel="stylesheet" href="styles.css?v=2.7.0">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -62,6 +62,7 @@
     <symbol id="mj-icon-theme" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12z"/></g></symbol>
     <symbol id="mj-icon-settings" viewBox="0 0 24 24"><path d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"/></symbol>
     <symbol id="mj-icon-gear" viewBox="0 0 24 24"><path d="m10 3-.65 2.1-1.8 1.05-2.14-.5-2 3.47 1.5 1.6v2.08l-1.5 1.6 2 3.47 2.14-.5 1.8 1.05L10 21h4l.65-2.58 1.8-1.04 2.14.5 2-3.48-1.5-1.6v-2.07l1.5-1.61-2-3.47-2.14.5-1.8-1.04L14 3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="mj-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
     <symbol id="mj-icon-memory" viewBox="0 0 24 24"><g><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4m-4 4h4m-4 4h4m-4 4h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></g></symbol>
     <symbol id="mj-icon-info" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></g></symbol>
     <symbol id="mj-icon-back" viewBox="0 0 24 24"><path d="m15 18l-6-6l6-6"/></symbol>
@@ -105,10 +106,26 @@
 
       <main id="page-info" class="page active">
         <header class="page-heading page-heading-date">
-          <h1>信息</h1>
-          <time id="home-date" class="date-stamp"><span id="home-date-day"></span><span id="home-date-label"></span></time>
+          <h1 class="info-page-title">信息</h1>
+          <div class="weather-slot">
+            <button id="weather-stamp" class="heading-stamp weather-stamp" type="button" aria-haspopup="dialog" aria-controls="weather-region-dialog" aria-label="今日天气，切换地区">
+              <span class="weather-reading">
+                <span id="weather-temperature" class="heading-stamp-value">—</span>
+                <span id="weather-condition" class="heading-stamp-label">加载中</span>
+              </span>
+              <span class="weather-place-row">
+                <span id="weather-place">南宁·武鸣</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+              </span>
+            </button>
+            <span class="weather-source">
+              <a href="https://open-meteo.com/en/licence" aria-label="天气数据来源及许可：Open-Meteo，温度显示为整数" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+              <span id="weather-notice" role="status"></span>
+            </span>
+          </div>
+          <time id="home-date" class="heading-stamp date-stamp"><span id="home-date-day" class="heading-stamp-value"></span><span id="home-date-label" class="heading-stamp-label"></span></time>
         </header>
-        <div class="segmented section-tabs" role="tablist" aria-label="信息分类">
+        <div id="info-tabs" class="segmented section-tabs" data-selected="calendar" role="tablist" aria-label="信息分类">
           <button id="tab-calendar" class="segment active" data-tool="calendar" role="tab" aria-controls="tool-calendar" aria-selected="true">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-calendar"></use></svg><span>日历</span>
           </button>
@@ -252,7 +269,7 @@
           </button>
           <button class="menu-row" type="button" data-open-panel="schedule">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-schedule"></use></svg></span>
-            <span class="menu-label"><strong>课表</strong><small>查看周课表与识别图片</small></span>
+            <span class="menu-label"><strong>课表</strong><small>按星期查看课程与识别图片</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
@@ -288,12 +305,18 @@
           </div>
         </div>
         <section class="menu-subview" data-subview="account" aria-labelledby="heading-account" hidden>
-          <header class="subview-heading">
+          <header class="subview-heading account-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-account" tabindex="-1">账号</h1>
-            <button id="account-add-open" class="icon-btn heading-action subview-action" type="button" title="添加账号" aria-label="添加账号">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
-            </button>
+            <div class="account-heading-actions">
+              <input id="account-search" type="search" aria-label="按平台名称或账号搜索" placeholder="搜索账号" maxlength="120" autocomplete="off" hidden>
+              <button id="account-search-toggle" class="icon-btn heading-action" type="button" aria-controls="account-search" aria-expanded="false" aria-label="搜索账号" title="搜索账号">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
+              </button>
+              <button id="account-add-open" class="icon-btn heading-action" type="button" title="添加账号" aria-label="添加账号">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
+              </button>
+            </div>
           </header>
           <div id="tool-account">
           <p id="account-feedback" class="life-feedback" role="status"></p>
@@ -331,37 +354,26 @@
               <button id="schedule-import" class="btn primary" type="button">识别课表图片</button>
             </div>
             <p id="schedule-feedback" class="life-feedback" role="status" hidden></p>
-            <div class="schedule-table-frame">
-              <div class="schedule-table-heading">
-                <div class="week-picker">
-                  <button id="week-prev" class="icon-btn" type="button" title="上一周" aria-label="上一周">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
-                  </button>
-                  <div id="week-label" class="week-label" aria-live="polite"></div>
-                  <button id="week-next" class="icon-btn" type="button" title="下一周" aria-label="下一周">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
-                  </button>
-                </div>
-                <p class="schedule-scroll-hint">横向滑动查看整周</p>
-              </div>
-              <p id="schedule-empty" class="schedule-empty" role="status" hidden>本周没有课程</p>
-              <div id="schedule-table-scroll" class="schedule-table-scroll" role="region" aria-label="每周课程表" tabindex="0" data-swipe-ignore>
-                <table id="schedule-table" class="schedule-table" aria-labelledby="week-label">
-                  <thead>
-                    <tr>
-                      <th scope="col">节次</th>
-                      <th scope="col" data-day="1">周一</th>
-                      <th scope="col" data-day="2">周二</th>
-                      <th scope="col" data-day="3">周三</th>
-                      <th scope="col" data-day="4">周四</th>
-                      <th scope="col" data-day="5">周五</th>
-                      <th scope="col" data-day="6">周六</th>
-                      <th scope="col" data-day="7">周日</th>
-                    </tr>
-                  </thead>
-                  <tbody></tbody>
-                </table>
-              </div>
+            <div class="week-picker">
+              <button id="week-prev" class="icon-btn" type="button" title="上一周" aria-label="上一周">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
+              </button>
+              <div id="week-label" class="week-label" aria-live="polite"></div>
+              <button id="week-next" class="icon-btn" type="button" title="下一周" aria-label="下一周">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+              </button>
+            </div>
+            <div class="segmented day-tabs" role="tablist" aria-label="课表星期">
+              <button id="schedule-day-1" class="segment" type="button" data-day="1" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周一</button>
+              <button id="schedule-day-2" class="segment" type="button" data-day="2" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周二</button>
+              <button id="schedule-day-3" class="segment" type="button" data-day="3" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周三</button>
+              <button id="schedule-day-4" class="segment" type="button" data-day="4" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周四</button>
+              <button id="schedule-day-5" class="segment" type="button" data-day="5" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周五</button>
+              <button id="schedule-day-6" class="segment" type="button" data-day="6" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周六</button>
+              <button id="schedule-day-7" class="segment" type="button" data-day="7" role="tab" aria-controls="schedule-day-panel" aria-selected="false">周日</button>
+            </div>
+            <div id="schedule-day-panel" role="tabpanel" tabindex="0" aria-labelledby="schedule-day-1">
+              <ul id="schedule-list" class="item-list"></ul>
             </div>
           </div>
         </section>
@@ -432,9 +444,8 @@
         </section>
       </main>
 
-      <main id="page-personal" class="page menu-page">
+      <main id="page-personal" class="page menu-page" aria-label="我的">
         <div data-section-menu>
-          <header class="page-heading"><h1>我的</h1></header>
           <button class="menu-row profile-row" type="button" data-open-panel="profile">
             <img id="menu-profile-avatar" class="menu-avatar" src="Applexddd_素描头像_20261108_v1.0.jpg" alt="">
             <span class="menu-label"><strong id="menu-profile-name">明军</strong><small>账号</small></span>
@@ -464,7 +475,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.6.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.7.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -538,14 +549,16 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.6.1</h2>
+            <h2>MingJun 2.7.0</h2>
             <ul>
+              <li>信息页新增可切换地区的天气卡，日历与今日采用滑块切换。</li>
+              <li>新增表单支持底部抽屉，删除记录前会显示确认弹窗，账号可按平台或账号搜索。</li>
               <li>信息设为首页。底栏依次为信息、对话、工具和我的。</li>
               <li>工具改为分组列表，可用齿轮管理展示项目。待办、账号与网址的圆形加号在标题栏。</li>
               <li>对话「＋」支持识图存账号，核对后保存到本机账号。主屏幕书签使用企鹅图标。</li>
               <li>主题保留深雾靛蓝、冷感纸白和羊皮纸米。快速日程核对表单适配窄屏。</li>
               <li>在「我的 → 账号」修改头像、名字和个性签名。</li>
-              <li>课表周次放入表头，整段课程统一着色。选图后可核对课程节次和上课时间。</li>
+              <li>课表按星期查看当天课程。选图后可核对课程节次和上课时间。</li>
               <li>信息左滑到对话。对话左滑进入历史，历史右滑回到当前对话。</li>
               <li>按钮提供按压与涟漪反馈，保存等操作完成后显示勾号。</li>
               <li>日历的日期安排支持删除个人日程和好友生日。</li>
@@ -573,6 +586,41 @@
     </div>
   </div>
 
+  <dialog id="weather-region-dialog" class="life-dialog" aria-labelledby="weather-region-title">
+    <div class="life-dialog-body">
+      <div class="life-dialog-header">
+        <h2 id="weather-region-title">天气地区</h2>
+        <button id="weather-region-close" class="icon-btn" type="button" aria-label="关闭天气地区" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg>
+        </button>
+      </div>
+      <div class="weather-region-shortcuts">
+        <button id="weather-default" class="btn" type="button">南宁·武鸣</button>
+        <button id="weather-locate" class="btn" type="button">使用当前位置</button>
+      </div>
+      <form id="weather-region-search" class="weather-region-search" role="search">
+        <label for="weather-query" class="weather-region-label">城市或地区</label>
+        <div>
+          <input id="weather-query" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如北京、Shanghai">
+          <button class="btn primary" type="submit">搜索</button>
+        </div>
+      </form>
+      <p id="weather-region-message" class="life-feedback" role="status"></p>
+      <ul id="weather-region-results" class="weather-region-results" aria-label="地区搜索结果"></ul>
+      <p class="weather-search-source">地区数据来自 <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-delete-dialog" class="life-dialog confirm-dialog" role="alertdialog" aria-labelledby="confirm-delete-title" aria-describedby="confirm-delete-details">
+    <div class="life-dialog-body">
+      <h2 id="confirm-delete-title">删除？</h2>
+      <p id="confirm-delete-details">删除后无法撤销。</p>
+      <div class="backup-actions">
+        <button id="confirm-delete-cancel" class="btn" type="button" autofocus>取消</button>
+        <button id="confirm-delete-submit" class="btn confirm-danger" type="button">删除</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="backup-dialog" class="life-dialog" aria-labelledby="backup-dialog-title" aria-describedby="backup-replace-hint">
     <div class="life-dialog-body">
       <div class="life-dialog-header">
@@ -708,15 +756,17 @@
   <script src="Applexddd_历史上的今日_20261130_v1.0.js?v=2.2.0"></script>
   <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.3.0"></script>
+  <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.7.0"></script>
   <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.6.1"></script>
-  <script src="app.js?v=2.6.1"></script>
-  <script src="Applexddd_资料库_20261120_v1.0.js?v=2.3.0"></script>
+  <script src="Applexddd_抽屉与确认弹窗_20261207_v1.0.js?v=2.7.0"></script>
+  <script src="app.js?v=2.7.0"></script>
+  <script src="Applexddd_资料库_20261120_v1.0.js?v=2.7.0"></script>
   <script src="Applexddd_回复图片_20261120_v1.0.js"></script>
   <script src="Applexddd_回复排版_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_对话流_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_小P联网检索_20261130_v1.0.js"></script>
   <script src="Applexddd_小P多媒体输入_20261130_v1.0.js?v=2.6.1"></script>
-  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.6.1"></script>
+  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.7.0"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.6.0"></script>

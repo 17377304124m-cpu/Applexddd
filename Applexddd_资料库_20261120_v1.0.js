@@ -220,8 +220,8 @@
       remove.className = 'btn';
       remove.textContent = '删除';
       remove.setAttribute('aria-label', '删除 ' + record.title);
-      remove.addEventListener('click', function () {
-        if (!root.confirm('删除资料“' + record.title + '”？')) return;
+      remove.addEventListener('click', async function () {
+        if (!await root.AppDialogs.confirmDelete('删除资料「' + record.title + '」？')) return;
         var remaining;
         try {
           remaining = readLibrary(root.localStorage).filter(function (entry) { return entry.id !== record.id; });
@@ -250,8 +250,8 @@
       note.value = record.note;
       url.value = record.url;
     }
-    dialog.showModal();
-    title.focus();
+    root.AppDialogs.openForm(dialog, !record);
+    if (record) title.focus();
   }
 
   addButton.addEventListener('click', function () { openEditor(null); });

@@ -38,7 +38,9 @@
   document.addEventListener('click', function (event) {
     var button = event.target.closest('button');
     if (!event.isTrusted || !button || button.disabled || button.id === 'p-voice-hold') return;
-    if (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents) navigator.vibrate?.(12);
+    if (!button.matches('.tabbar .tab') && (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents)) {
+      navigator.vibrate?.(12);
+    }
     if (reducedMotion.matches) return;
 
     var rect = button.getBoundingClientRect();
@@ -87,7 +89,7 @@
   /* ================= 主导航 ================= */
   var tabs = document.querySelectorAll('.tabbar .tab');
   tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
+    tab.addEventListener('click', function (event) {
       var changingPage = !tab.classList.contains('active');
       tabs.forEach(function (t) {
         t.classList.remove('active');
@@ -97,7 +99,10 @@
       tab.setAttribute('aria-current', 'page');
       document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
       $('#page-' + tab.dataset.page).classList.add('active');
-      if (changingPage) window.scrollTo(0, 0);
+      if (changingPage) {
+        window.scrollTo(0, 0);
+        if (event.isTrusted) navigator.vibrate?.(18);
+      }
       if (tab.dataset.page === 'tools') renderTodos();
       if (tab.dataset.page === 'tools' || tab.dataset.page === 'personal') {
         var back = $('#page-' + tab.dataset.page + ' [data-subview]:not([hidden]) [data-panel-back]');
@@ -580,14 +585,14 @@
     return true;
   }
 
-  function removeCalendarEntry(entry) {
+  async function removeCalendarEntry(entry) {
     var isBirthday = entry.type === 'birthday';
-    var message = '删除「' + entry.title + '」？';
-    if (isBirthday) message += '这条每年重复的生日记录会被移除。';
-    if (!window.confirm(message)) return;
+    var details = isBirthday ? '这条每年重复的生日记录会被移除。' : '删除后无法撤销。';
+    if (!await AppDialogs.confirmDelete('删除「' + entry.title + '」？', details)) return;
     var key = isBirthday ? 'birthdays' : 'personalEvents';
     var records = store.get(key, isBirthday ? birthdays : personalEvents);
     var next = records.filter(function (record) { return record.id !== entry.id; });
+    if (next.length === records.length) return;
     if (!savePersonalRecords(key, next, calendarRecordFeedback)) return;
     if (isBirthday) {
       birthdays = next;
@@ -606,8 +611,7 @@
     $('#event-form').hidden = isBirthday;
     if (!isBirthday) $('#event-date').value = LifeCalendar.getDayInfo(calendarYear, calendarMonth, calendarSelected).key;
     lifeEntryFeedback.textContent = '';
-    lifeEntryDialog.showModal();
-    $(isBirthday ? '#birthday-name' : '#event-title').focus();
+    AppDialogs.openForm(lifeEntryDialog, true);
   }
 
   $('#birthday-open').addEventListener('click', function () { openPersonalEntry('birthday'); });
@@ -677,10 +681,20 @@
       del.title = '删除链接';
       del.setAttribute('aria-label', '删除链接');
       del.innerHTML = svgIcon('trash');
-      del.addEventListener('click', function () {
-        links.splice(i, 1);
-        store.set('links', links);
+      del.addEventListener('click', async function () {
+        if (!await AppDialogs.confirmDelete('删除「' + link.title + '」？')) return;
+        var position = links.indexOf(link);
+        if (position < 0) return;
+        var next = links.slice();
+        next.splice(position, 1);
+        if (!store.set('links', next)) {
+          $('#info-feedback').textContent = '删除失败，请检查浏览器本地存储权限后重试。';
+          return;
+        }
+        links = next;
         renderLinks();
+        showSuccess($('#info-feedback'), '链接已删除。');
+        $('#link-add-open').focus({ preventScroll: true });
       });
       li.appendChild(icon);
       li.appendChild(a);
@@ -709,7 +723,7 @@
   $('#link-add-open').addEventListener('click', function () {
     $('#link-form').reset();
     $('#link-form-feedback').textContent = '';
-    $('#link-dialog').showModal();
+    AppDialogs.openForm($('#link-dialog'), true);
   });
   $('#link-dialog-close').addEventListener('click', function () { $('#link-dialog').close(); });
 
@@ -727,14 +741,18 @@
   });
 
   /* ================= 信息分段切换 ================= */
-  var segments = document.querySelectorAll('.segmented .segment[data-tool]');
+  var infoTabs = $('#info-tabs');
+  var segments = infoTabs.querySelectorAll('[data-tool]');
   segments.forEach(function (seg) {
     seg.addEventListener('click', function () {
-      var page = seg.closest('.page');
-      page.querySelectorAll('[data-tool]').forEach(function (s) { setSelectedTab(s, s === seg); });
-      page.querySelectorAll('.tool-panel').forEach(function (p) { p.classList.remove('active'); });
-      $('#tool-' + seg.dataset.tool).classList.add('active');
-      if (seg.dataset.tool === 'today') renderToday(new Date());
+      var selected = seg.dataset.tool;
+      if (selected === infoTabs.dataset.selected) return;
+      infoTabs.dataset.selected = selected;
+      segments.forEach(function (tab) {
+        setSelectedTab(tab, tab === seg);
+        $('#' + tab.getAttribute('aria-controls')).classList.toggle('active', tab === seg);
+      });
+      if (selected === 'today') renderToday(new Date());
     });
   });
 
@@ -817,10 +835,16 @@
       del.title = '删除待办';
       del.setAttribute('aria-label', '删除待办');
       del.innerHTML = svgIcon('trash');
-      del.addEventListener('click', function () {
+      del.addEventListener('click', async function () {
+        if (!await AppDialogs.confirmDelete('删除「' + todo.text + '」？')) return;
+        var position = todos.indexOf(todo);
+        if (position < 0) return;
         var next = todos.slice();
-        next.splice(todos.indexOf(todo), 1);
-        saveTodos(next);
+        next.splice(position, 1);
+        if (saveTodos(next)) {
+          showSuccess($('#todo-feedback'), '待办已删除。');
+          $('#todo-add').focus({ preventScroll: true });
+        }
       });
       li.appendChild(check);
       li.appendChild(text);
@@ -962,23 +986,39 @@
   updateScheduleBounds();
   var currentSchedule = ScheduleDate.getCurrent(new Date());
   var scheduleWeek = Math.min(60, Math.max(1, currentSchedule.week));
+  var scheduleDay = currentSchedule.day;
   var scheduleOutsideTerm = currentSchedule.week < 1 || currentSchedule.week > 60;
   var scheduleDateKey = new Date().toDateString();
+  var scheduleDayTabs = document.querySelectorAll('.day-tabs [data-day]');
+  var scheduleList = $('#schedule-list');
 
   function showTodaySchedule() {
     var now = new Date();
     currentSchedule = ScheduleDate.getCurrent(now);
     scheduleWeek = Math.min(60, Math.max(1, currentSchedule.week));
+    scheduleDay = currentSchedule.day;
     scheduleOutsideTerm = currentSchedule.week < 1 || currentSchedule.week > 60;
     scheduleDateKey = now.toDateString();
     updateScheduleBounds();
     renderSchedule();
-    var today = $('#schedule-table th[aria-current="date"]');
-    var scroll = $('#schedule-table-scroll');
-    if (today && scroll.clientWidth) {
-      scroll.scrollLeft += today.getBoundingClientRect().left - scroll.getBoundingClientRect().left
-        + (today.offsetWidth - scroll.clientWidth) / 2;
-    }
+  }
+
+  function periodText(course) {
+    if (course.time) return '第' + ScheduleImport.formatRanges(course.periods) + '节 · ' + course.time;
+    var groups = [];
+    course.periods.forEach(function (period) {
+      var previous = groups[groups.length - 1];
+      if (previous && period === previous[previous.length - 1] + 1) previous.push(period);
+      else groups.push([period]);
+    });
+    return groups.map(function (group) {
+      var first = group[0];
+      var last = group[group.length - 1];
+      var start = scheduleData.periodTimes?.[first] || PERIODS[first];
+      var end = scheduleData.periodTimes?.[last] || PERIODS[last];
+      var range = first === last ? first : first + '–' + last;
+      return '第' + range + '节 · ' + start.slice(0, 5) + '–' + end.slice(-5);
+    }).join('；');
   }
 
   function renderSchedule() {
@@ -986,80 +1026,48 @@
     $('#week-prev').disabled = scheduleOutsideTerm ? scheduleWeek === 1 : scheduleWeek <= WEEK_MIN;
     $('#week-next').disabled = scheduleOutsideTerm ? scheduleWeek === 60 : scheduleWeek >= WEEK_MAX;
     var today = !scheduleOutsideTerm && scheduleWeek === currentSchedule.week ? currentSchedule.day : 0;
-    var headings = Array.from(document.querySelectorAll('#schedule-table thead th[data-day]'));
-    headings.forEach(function (heading) {
-      var isToday = Number(heading.dataset.day) === today;
-      heading.classList.toggle('schedule-col-today', isToday);
-      if (isToday) heading.setAttribute('aria-current', 'date');
-      else heading.removeAttribute('aria-current');
+    scheduleDayTabs.forEach(function (tab) {
+      var day = Number(tab.dataset.day);
+      setSelectedTab(tab, day === scheduleDay);
+      if (day === today) tab.setAttribute('aria-current', 'date');
+      else tab.removeAttribute('aria-current');
     });
-    var weekCourses = scheduleOutsideTerm ? [] : scheduleData.courses.filter(function (course) {
-      return course.weeks.includes(scheduleWeek);
-    });
-    $('#schedule-empty').hidden = weekCourses.length > 0;
-    var periods = Object.keys(PERIODS);
-    var slots = periods.map(function () { return headings.map(function () { return []; }); });
-    weekCourses.forEach(function (course) {
-      course.periods.forEach(function (period) {
-        slots[period - 1][course.day - 1].push(course);
-      });
-    });
-
-    var spanEnds = headings.map(function () { return 0; });
-    var body = document.createDocumentFragment();
-    slots.forEach(function (days, periodIndex) {
-      var period = periods[periodIndex];
-      var row = el('tr');
-      var timeSlot = el('th', 'schedule-period');
-      timeSlot.scope = 'row';
-      timeSlot.textContent = '第' + period + '节';
-      var time = el('small');
-      time.textContent = scheduleData.periodTimes?.[period] || PERIODS[period];
-      timeSlot.appendChild(time);
-      row.appendChild(timeSlot);
-
-      days.forEach(function (courses, dayIndex) {
-        if (periodIndex < spanEnds[dayIndex]) return;
-        var cell = el('td');
-        cell.classList.toggle('schedule-col-today', dayIndex + 1 === today);
-        if (courses.length) {
-          var end = periodIndex + 1;
-          while (end < slots.length) {
-            var nextCourses = slots[end][dayIndex];
-            if (nextCourses.length !== courses.length || !courses.every(function (course, index) {
-              return nextCourses[index] === course;
-            })) break;
-            end++;
-          }
-          spanEnds[dayIndex] = end;
-          if (end > periodIndex + 1) cell.rowSpan = end - periodIndex;
-          if (courses.length === 1) cell.classList.add('schedule-course-cell', 'course-' + courses[0].color);
-
-          courses.forEach(function (course) {
-            var block = el('div', 'course-item course-' + course.color);
-            var name = el('strong', 'course-name');
-            name.textContent = course.name;
-            block.appendChild(name);
-            if (course.time) {
-              var courseTime = el('small', 'course-time');
-              courseTime.textContent = course.time;
-              block.appendChild(courseTime);
-            }
-            var room = scheduleWeek === 10 && course.roomWeek10 ? course.roomWeek10 : course.room;
-            var details = [room, course.teacher].filter(Boolean).join(' · ');
-            if (details) {
-              var meta = el('small', 'course-details');
-              meta.textContent = details;
-              block.appendChild(meta);
-            }
-            cell.appendChild(block);
-          });
+    $('#schedule-day-panel').setAttribute('aria-labelledby', 'schedule-day-' + scheduleDay);
+    var courses = scheduleOutsideTerm ? [] : scheduleData.courses.filter(function (course) {
+      return course.day === scheduleDay && course.weeks.includes(scheduleWeek);
+    }).sort(function (a, b) { return a.periods[0] - b.periods[0]; });
+    if (!courses.length) {
+      var empty = el('li', 'schedule-empty');
+      empty.textContent = '这一天没有课';
+      scheduleList.replaceChildren(empty);
+      return;
+    }
+    var list = document.createDocumentFragment();
+    courses.forEach(function (course) {
+      var item = el('li', 'item course-item course-' + course.color);
+      var details = el('div', 'item-text');
+      var name = el('strong', 'course-name');
+      name.textContent = course.name;
+      var time = el('div', 'course-time');
+      time.textContent = periodText(course);
+      var meta = el('div', 'item-meta');
+      meta.textContent = (course.teacher ? course.teacher + ' · ' : '') + '第' + ScheduleImport.formatRanges(course.weeks) + '周';
+      details.append(name, time, meta);
+      item.appendChild(details);
+      var roomName = scheduleWeek === 10 && course.roomWeek10 ? course.roomWeek10 : course.room;
+      if (roomName) {
+        var room = el('div', 'course-room');
+        room.textContent = roomName;
+        if (course.roomWeek10) {
+          var tag = el('div', 'course-tag');
+          tag.textContent = '教室有变';
+          room.appendChild(tag);
         }
-        row.appendChild(cell);
-      });
-      body.appendChild(row);
+        item.appendChild(room);
+      }
+      list.appendChild(item);
     });
-    $('#schedule-table tbody').replaceChildren(body);
+    scheduleList.replaceChildren(list);
   }
 
   $('#week-prev').addEventListener('click', function () {
@@ -1078,6 +1086,12 @@
       renderSchedule();
     }
   });
+  scheduleDayTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      scheduleDay = Number(tab.dataset.day);
+      renderSchedule();
+    });
+  });
   SchedulePhotoImport.init({
     getSchedule: function () { return scheduleData; },
     save: function (courses, periodTimes) {
@@ -1094,6 +1108,29 @@
   /* ================= 账号本 ================= */
   var accounts = store.get('accounts', []);
   var accountList = $('#account-list');
+  var accountSearch = $('#account-search');
+  var accountSearchToggle = $('#account-search-toggle');
+
+  function setAccountSearch(open) {
+    accountSearch.hidden = !open;
+    accountSearchToggle.setAttribute('aria-expanded', String(open));
+    accountSearchToggle.title = open ? '收起搜索' : '搜索账号';
+    accountSearchToggle.setAttribute('aria-label', accountSearchToggle.title);
+    accountSearchToggle.innerHTML = svgIcon(open ? 'close' : 'search');
+    if (!open) {
+      accountSearch.value = '';
+      renderAccounts();
+    }
+    (open ? accountSearch : accountSearchToggle).focus({ preventScroll: true });
+  }
+
+  accountSearchToggle.addEventListener('click', function () { setAccountSearch(accountSearch.hidden); });
+  accountSearch.addEventListener('input', renderAccounts);
+  accountSearch.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    setAccountSearch(false);
+  });
   var totpUpdaters = [];
   var editingAccountIndex = -1;
 
@@ -1170,12 +1207,9 @@
   function renderAccounts() {
     accountList.innerHTML = '';
     totpUpdaters = [];
-    if (!accounts.length) {
-      var empty = el('li', 'list-empty');
-      empty.textContent = '暂无账号';
-      accountList.appendChild(empty);
-    }
+    var query = accountSearch.value.trim().toLowerCase();
     accounts.forEach(function (acc, i) {
+      if (query && !acc.site.toLowerCase().includes(query) && !acc.user.toLowerCase().includes(query)) return;
       var li = el('li', 'item account-item');
       var wrap = el('div', 'item-text');
       var site = el('div', 'account-site');
@@ -1266,10 +1300,18 @@
       del.title = '删除账号';
       del.setAttribute('aria-label', '删除账号');
       del.innerHTML = svgIcon('trash');
-      del.addEventListener('click', function () {
-        accounts.splice(i, 1);
-        store.set('accounts', accounts);
-        renderAccounts();
+      del.addEventListener('click', async function () {
+        if (!await AppDialogs.confirmDelete('删除这条账号记录？')) return;
+        var position = accounts.indexOf(acc);
+        if (position < 0) return;
+        var next = accounts.slice();
+        next.splice(position, 1);
+        if (!saveAccounts(next)) {
+          $('#account-feedback').textContent = '删除失败，请检查浏览器本地存储权限后重试。';
+          return;
+        }
+        showSuccess($('#account-feedback'), '账号已删除。');
+        $('#account-add-open').focus({ preventScroll: true });
       });
 
       actions.appendChild(copyUser);
@@ -1281,6 +1323,11 @@
       li.appendChild(actions);
       accountList.appendChild(li);
     });
+    if (!accountList.childElementCount) {
+      var empty = el('li', 'list-empty');
+      empty.textContent = query ? '没有匹配的账号' : '暂无账号';
+      accountList.appendChild(empty);
+    }
     tickTotp();
   }
 
@@ -1350,7 +1397,7 @@
       accountPassword.value = account.pass;
       $('#account-secret').value = account.secret || '';
     }
-    accountDialog.showModal();
+    AppDialogs.openForm(accountDialog, !review && !account);
     return true;
   }
 
