@@ -61,7 +61,38 @@
     return { type: 'addAccount', account: { site, user, pass } };
   }
 
+  function parseAccountImage(text) {
+    const groups = [
+      ['site', 30, /^(?:网站名称|平台名称|站点名称|名称|网站|平台|站点|服务|website|site|service)$/i],
+      ['user', 60, /^(?:登录账号|登录名|账号|帐号|账户|用户名|邮箱|username|account|email|login)$/i],
+      ['pass', 60, /^(?:登录密码|密码|口令|password|passwd)$/i]
+    ];
+    const fields = Array.from(text.matchAll(/(?:^|[\r\n\t;；]| {2,})[ \t]*([a-z\u4e00-\u9fff]+(?:[ \t][a-z\u4e00-\u9fff]+)*)[ \t]*[:：=][ \t]*/gi))
+      .map(label => ({
+        label,
+        group: groups.find(([, , pattern]) => pattern.test(label[1].replace(/[ \t]/g, '')))
+      }))
+      .filter(({ group }) => group);
+    const result = { site: '', user: '', pass: '' };
+    const ambiguous = new Set();
+    for (const [index, { label, group }] of fields.entries()) {
+      const [field, limit] = group;
+      const from = label.index + label[0].length;
+      const value = text.slice(from, fields[index + 1]?.label.index).split(/\r?\n/, 1)[0].trim();
+      if (!value || value.length > limit || /[\u0000-\u001f\u007f]/.test(value) ||
+          /^[*＊•●]{2,}$/.test(value.replace(/\s/g, ''))) continue;
+      if (result[field] && result[field] !== value) ambiguous.add(field);
+      result[field] = value;
+    }
+    for (const field of ambiguous) result[field] = '';
+    return result;
+  }
+
   function parse(message, pendingBirthday, pendingAccount) {
+    const input = message.trim().replace(/^小\s*p[\s,，:：]*/i, '').replace(/^(?:请|帮我|麻烦帮我)\s*/, '');
+    if (/^(?:识图(?:存|保存|录入)账号|(?:从|把|识别|读取|提取)[^。！？?]{0,20}(?:截图|图片|图中|图里|照片)[^。！？?]{0,16}(?:账号|帐号|用户名|密码))/.test(input)) {
+      return { type: 'accountImage' };
+    }
     const account = parseAccount(message, pendingAccount);
     if (account) return account;
     const raw = message.trim().normalize('NFKC').replace(/^小\s*p[\s,，:：]*/i, '');
@@ -318,7 +349,7 @@
     return null;
   }
 
-  const api = { parse, respond, dateKey };
+  const api = { parse, parseAccountImage, respond, dateKey };
   if (node) module.exports = api;
   else root.PlannerAssistant = api;
 })(typeof window === 'object' ? window : globalThis);

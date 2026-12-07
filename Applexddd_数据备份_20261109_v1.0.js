@@ -165,7 +165,7 @@
       });
     });
     recordIds(data.chatHistory, '聊天记录ID');
-    check(appTheme.isValid(data.theme), '主题');
+    check(appTheme.isValid(appTheme.migrate(data.theme)), '主题');
   }
 
   function pick(record, fields) {
@@ -206,7 +206,7 @@
           })
         };
       }),
-      theme: data.theme
+      theme: appTheme.migrate(data.theme)
     };
   }
 

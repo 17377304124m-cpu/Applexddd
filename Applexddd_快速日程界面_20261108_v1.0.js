@@ -113,7 +113,7 @@
           $('#capture-preview').src = imageUrl;
           $('#capture-original').hidden = false;
           status.textContent = '图片文字已识别，可修改内容后重新识别日程。';
-          if ($('#page-home').classList.contains('active')) openReview();
+          if ($('#page-info').classList.contains('active')) openReview();
         } catch (error) {
           if (run === current) status.textContent = error.name === 'AbortError' ? '已取消识别，日历未修改。' : error.message || '图片识别失败，请重试。';
         } finally {

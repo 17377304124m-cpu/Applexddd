@@ -313,12 +313,18 @@ test('备份恢复保留跟随系统的主题选项', () => {
   assert.equal(JSON.parse(store.getItem('theme')), 'system');
 });
 
-test('五套配色都可以从备份恢复，主题值必须来自选项名单', () => {
-  for (const theme of ['indigo', 'parchment', 'cobalt', 'signal', 'botanical']) {
-    const parsed = api().parse(JSON.stringify(api().create({ ...data(), theme }, exportedAt)));
-    const storage = memoryStorage();
+test('备份恢复保留 A、D、B 配色，旧 C、E 改为跟随系统', () => {
+  for (const [theme, expected] of Object.entries({
+    indigo: 'indigo', signal: 'signal', parchment: 'parchment', cobalt: 'system', botanical: 'system'
+  })) {
+    const original = api().create(data(), exportedAt);
+    original.data.theme = theme;
+    const parsed = api().parse(JSON.stringify(original));
+    const storage = memoryStorage({ theme: '"dark"' });
     api().restore(storage, parsed);
-    assert.equal(JSON.parse(storage.getItem('theme')), theme);
+    assert.equal(parsed.data.theme, expected);
+    assert.equal(JSON.parse(storage.getItem('theme')), expected);
+    assert.deepEqual(JSON.parse(storage.getItem('profile')), original.data.profile);
   }
   for (const theme of ['__proto__', 'constructor', ['indigo']]) {
     assert.throws(() => api().create({ ...data(), theme }, exportedAt), /主题/);

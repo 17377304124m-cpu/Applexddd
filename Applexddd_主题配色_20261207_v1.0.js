@@ -6,14 +6,17 @@
     light: '白色',
     dark: '黑色',
     indigo: '深雾靛蓝',
-    parchment: '羊皮纸米',
-    cobalt: '骄阳黄',
     signal: '冷感纸白',
-    botanical: '草木鲜绿'
+    parchment: '羊皮纸米'
   });
+  var retiredThemes = ['cobalt', 'botanical'];
 
   function isValid(value) {
     return typeof value === 'string' && Object.prototype.hasOwnProperty.call(labels, value);
+  }
+
+  function migrate(value) {
+    return retiredThemes.includes(value) ? 'system' : value;
   }
 
   function apply(value, prefersDark) {
@@ -24,7 +27,7 @@
       root.getComputedStyle(page).getPropertyValue('--bg').trim();
   }
 
-  var api = { labels: labels, isValid: isValid, apply: apply };
+  var api = { labels: labels, isValid: isValid, migrate: migrate, apply: apply };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AppTheme = api;
 })(typeof window === 'object' ? window : globalThis);

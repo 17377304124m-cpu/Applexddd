@@ -86,7 +86,7 @@
             </div>
             <button id="p-show-tools" type="button" class="p-icon-btn p-show-tools" aria-controls="p-composer-tools" aria-expanded="false" aria-label="更多输入工具" title="更多输入工具"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg></button>
             <button type="submit" class="p-icon-btn p-send" aria-label="发送消息" title="发送消息" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-up"></use></svg></button>
-            <div id="p-composer-tools" class="p-composer-tools" role="group" aria-label="添加附件与检索" hidden>
+            <div id="p-composer-tools" class="p-composer-tools" role="group" aria-label="附件、账号识别与检索" hidden>
               <div class="p-input-tools" data-chat-input-tools></div>
               <button type="button" class="p-attachment-tile p-web-toggle" aria-pressed="false" aria-label="联网检索" title="检索中文维基百科">
                 <span class="p-attachment-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-web"></use></svg></span>
@@ -1029,10 +1029,25 @@
     newChat.addEventListener('click', () => selectChat(null));
     latest.addEventListener('click', showLatest);
     scroller.addEventListener('scroll', updateScroller, { passive: true });
+
+    function reviewAccountPhoto(account) {
+      if (!task.classList.contains('active') || history.open) return false;
+      toolsButton.focus({ preventScroll: true });
+      if (!window.PlannerRecords.reviewAccount(account, saved => {
+        status(composerStatus, saved ? '已将账号保存到「工具 → 账号」。' : '已关闭核对，账号未保存。');
+      })) return false;
+      pendingAccount = false;
+      webToggle.setAttribute('aria-pressed', 'false');
+      showComposerTools(false);
+      status(composerStatus, '');
+      return true;
+    }
+
     const mediaInput = window.ChatMediaInput?.init({
       form: messageForm,
       input: messageInput,
       status: (text, error) => status(composerStatus, text, error),
+      reviewAccount: reviewAccountPhoto,
       onAttachmentBusy: busy => {
         readingAttachment = busy;
         updateSend();
@@ -1118,6 +1133,13 @@
       const hasAttachments = draftAttachments.length > 0;
       if ((!content && !hasAttachments) || messageInput.disabled || messageInput.hidden || readingAttachment) return;
       const parsed = window.PlannerAssistant.parse(content, pendingBirthdays.get(activeId), pendingAccount);
+      if (parsed?.type === 'accountImage') {
+        const image = draftAttachments.length === 1 ? draftAttachments[0] : null;
+        clearComposer();
+        if (image?.kind === 'image' && reviewAccountPhoto(window.PlannerAssistant.parseAccountImage(image.text))) return;
+        status(composerStatus, '请打开「＋ → 识图存账号」选择一张账号截图。');
+        return;
+      }
       if (parsed?.type === 'addAccount' || parsed?.type === 'accountHelp') {
         const privateCommand = hasAttachments && !parsed.cancel ? { type: 'accountHelp' } : parsed;
         pendingAccount = privateCommand.type === 'accountHelp' && !privateCommand.cancel;

@@ -59,6 +59,27 @@ test('账号资料不完整、非明确新增或超长均作为私密请求处�
   assert.equal(planner.parse('加个待办：改密码')?.type, 'addTodo');
 });
 
+test('账号截图只预填明确标注的字段，保留密码内空格和标点', () => {
+  const result = planner.parseAccountImage('平台：本机示例\n用 户 名: demo user\n密 码：x ?&；: #\n未标注文本');
+  assert.deepEqual(result, { site: '本机示例', user: 'demo user', pass: 'x ?&；: #' });
+  assert.deepEqual(planner.parseAccountImage('Website: Sample  Username: demo  Password:'), {
+    site: 'Sample', user: 'demo', pass: ''
+  });
+  assert.equal(planner.parseAccountImage('Password: sample;tag:xy').pass, 'sample;tag:xy');
+});
+
+test('截图重复冲突和不能确认的内容留空，图片账号指令永远走本机', () => {
+  assert.deepEqual(planner.parseAccountImage('登录页面\n账号：one\n账号：two\n密码：****'), {
+    site: '', user: '', pass: ''
+  });
+  for (const mask of ['••••••', '******', '＊ ＊ ＊']) {
+    assert.equal(planner.parseAccountImage('账号：demo\n密码：' + mask).pass, '');
+  }
+  for (const command of ['识图存账号', '帮我把图里的账号存到账户本', '请识别这张截图里的账号和密码']) {
+    assert.equal(planner.parse(command)?.type, 'accountImage');
+  }
+});
+
 test('自然句写入次日日程并保留时间，重复发送不重复写入', () => {
   const { state, turn } = setup();
   assert.match(turn('明天下午三点去开会'), /已添加日程.*2026-12-01/);

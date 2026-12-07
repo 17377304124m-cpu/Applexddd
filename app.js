@@ -71,7 +71,7 @@
   document.addEventListener('pointerdown', function (event) {
     if (!event.isPrimary || event.button !== 0) return;
     releaseCard();
-    var card = event.target.closest('.menu-row, .tool-tag, .tool-option, .item, .link-item, .theme-options label');
+    var card = event.target.closest('.menu-row, .tool-option, .item, .link-item, .theme-options label');
     var control = event.target.closest('button, input, textarea, select');
     if (!card || (control && control !== card)) return;
     pressedCard = { element: card, id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -107,14 +107,7 @@
   });
 
   function openSubview(page, name) {
-    if (page.id === 'page-tools') {
-      page.classList.toggle('has-tool-panel', Boolean(name));
-      page.querySelectorAll('#tool-directory [data-open-panel]').forEach(function (tag) {
-        tag.setAttribute('aria-pressed', String(name === tag.dataset.openPanel));
-      });
-    } else {
-      page.querySelector('[data-section-menu]').hidden = Boolean(name);
-    }
+    page.querySelector('[data-section-menu]').hidden = Boolean(name);
     page.querySelectorAll('[data-subview]').forEach(function (panel) {
       panel.hidden = panel.dataset.subview !== name;
       if (!panel.hidden) panel.querySelector('h1').focus({ preventScroll: true });
@@ -145,7 +138,7 @@
     }
   });
 
-  /* ================= 工具标签 ================= */
+  /* ================= 工具目录 ================= */
   {
     const directory = $('#tool-directory');
     const manage = $('#manage-tool-visibility');
@@ -159,11 +152,6 @@
       var id = entry.dataset.openPanel;
       var name = entry.querySelector('.menu-label strong').textContent;
       var icon = entry.querySelector('.menu-symbol').innerHTML;
-      entry.className = 'tool-tag';
-      entry.setAttribute('aria-pressed', 'false');
-      entry.innerHTML = icon;
-      entry.append(name);
-
       var row = el('div', 'tool-option');
       var label = el('span');
       label.innerHTML = icon;
@@ -188,31 +176,27 @@
       return { id: id, name: name, entry: entry, toggle: toggle };
     });
 
-    function updateTagEdges() {
-      directory.toggleAttribute('data-fade-start', directory.scrollLeft > 1);
-      directory.toggleAttribute('data-fade-end', directory.scrollLeft + directory.clientWidth < directory.scrollWidth - 1);
-    }
-
     function renderToolVisibility() {
       toolRows.forEach(function (tool) {
         var visible = !hiddenTools.has(tool.id);
         var action = visible ? '移除' : '添加';
         tool.entry.hidden = !visible;
         tool.toggle.textContent = action;
-        tool.toggle.setAttribute('aria-label', action + tool.name + '标签');
+        tool.toggle.setAttribute('aria-label', action + tool.name);
+      });
+      directory.querySelectorAll('.tool-group').forEach(function (group) {
+        group.hidden = !group.querySelector('.menu-row:not([hidden])');
       });
       directory.hidden = isManaging;
       options.hidden = !isManaging;
       toolEmpty.hidden = isManaging || toolRows.some(function (tool) { return !tool.entry.hidden; });
-      updateTagEdges();
     }
 
-    directory.addEventListener('scroll', updateTagEdges, { passive: true });
-    new ResizeObserver(updateTagEdges).observe(directory);
     manage.addEventListener('click', function () {
       isManaging = !isManaging;
-      if (isManaging) openSubview($('#page-tools'), '');
-      manage.textContent = isManaging ? '完成' : '管理标签';
+      manage.innerHTML = svgIcon(isManaging ? 'check' : 'gear');
+      manage.title = isManaging ? '完成' : '管理工具';
+      manage.setAttribute('aria-label', manage.title);
       manage.setAttribute('aria-expanded', String(isManaging));
       toolStatus.textContent = '';
       renderToolVisibility();
@@ -220,7 +204,9 @@
     renderToolVisibility();
   }
 
-  var theme = store.get('theme', 'system');
+  var savedTheme = store.get('theme', 'system');
+  var theme = AppTheme.migrate(savedTheme);
+  if (theme !== savedTheme) store.set('theme', theme);
   if (!AppTheme.isValid(theme)) theme = 'system';
   var systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -852,24 +838,32 @@
 
   var todoInput = $('#todo-input');
   var todoAdd = $('#todo-add');
-  function setTodoEditor(open) {
+  function setTodoEditor(open, restoreFocus) {
+    if (!open && !todoInput.value.trim()) todoInput.value = '';
     todoInput.hidden = !open;
     todoAdd.type = open ? 'submit' : 'button';
     todoAdd.setAttribute('aria-expanded', String(open));
     todoAdd.title = open ? '保存待办' : '添加待办';
     todoAdd.setAttribute('aria-label', todoAdd.title);
     todoAdd.innerHTML = svgIcon(open ? 'check' : 'plus');
-    (open ? todoInput : todoAdd).focus({ preventScroll: true });
+    if (open || restoreFocus) (open ? todoInput : todoAdd).focus({ preventScroll: true });
   }
   todoAdd.addEventListener('click', function (event) {
-    if (!todoInput.hidden) return;
+    if (!todoInput.hidden && todoInput.value.trim()) return;
     event.preventDefault();
-    setTodoEditor(true);
+    setTodoEditor(todoInput.hidden, true);
   });
+  todoInput.addEventListener('blur', function (event) {
+    if (todoInput.value.trim() || event.relatedTarget === todoAdd) return;
+    setTodoEditor(false);
+  });
+  document.addEventListener('pointerdown', function (event) {
+    if (!todoInput.hidden && !todoInput.value.trim() && !event.target.closest('#todo-form')) setTodoEditor(false);
+  }, { passive: true });
   todoInput.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
     event.preventDefault();
-    setTodoEditor(false);
+    setTodoEditor(false, true);
   });
   $('#todo-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -878,12 +872,15 @@
     if (!text) return;
     if (saveTodos([{ text: text, done: false }].concat(todos))) {
       e.target.reset();
-      setTodoEditor(false);
+      setTodoEditor(false, true);
       showSuccess($('#todo-feedback'), '待办已添加。');
     }
   });
 
   window.PlannerRecords = {
+    reviewAccount: function (entry, done) {
+      return openAccountDialog(-1, { entry: entry, done: done, saved: false });
+    },
     reply: function (command) {
       if (command.type === 'accountHelp') return PlannerAssistant.respond(command);
       if (command.type === 'addAccount') {
@@ -1294,11 +1291,18 @@
     return true;
   }
 
-  $('#account-form').addEventListener('submit', function (e) {
+  var accountDialog = $('#account-dialog');
+  var accountForm = $('#account-form');
+  var accountPassword = $('#account-pass');
+  var accountReviewNote = $('#account-review-note');
+  var accountReviewToggle = $('#account-review-toggle');
+  var accountReview = null;
+
+  accountForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var site = $('#account-site').value.trim();
     var user = $('#account-user').value.trim();
-    var pass = $('#account-pass').value;
+    var pass = accountPassword.value;
     var secret = $('#account-secret').value.trim();
     if (!site || !user || !pass) { $('#account-form-feedback').textContent = '请填写名称、账号和密码。'; return; }
     if (secret && !base32Decode(secret)) {
@@ -1308,37 +1312,67 @@
     var entry = { site: site, user: user, pass: pass };
     if (secret) entry.secret = secret.replace(/\s+/g, '').toUpperCase();
     var isEditing = editingAccountIndex >= 0;
-    var next = isEditing ? accounts.slice() : [entry].concat(accounts);
+    var current = accountReview ? store.get('accounts', accounts) : accounts;
+    if (accountReview && current.some(function (account) { return account.site === site && account.user === user; })) {
+      $('#account-form-feedback').textContent = '已存在同名同账号的记录。请在「工具 → 账号」查看或修改。';
+      return;
+    }
+    var next = isEditing ? accounts.slice() : [entry].concat(current);
     if (isEditing) next[editingAccountIndex] = entry;
     if (!saveAccounts(next)) { $('#account-form-feedback').textContent = '保存失败，请检查浏览器本地存储权限后重试。'; return; }
-    editingAccountIndex = -1;
-    e.target.reset();
-    $('#account-dialog').close();
+    if (accountReview) accountReview.saved = true;
+    accountDialog.close();
     showSuccess($('#account-feedback'), isEditing ? '账号已修改。' : '账号已添加。');
   });
 
-  function openAccountDialog(index) {
-    var account = index >= 0 ? accounts[index] : null;
-    editingAccountIndex = account ? index : -1;
-    $('#account-form').reset();
+  function openAccountDialog(index, review) {
+    if (accountDialog.open) return false;
+    var account = review ? review.entry : index >= 0 ? accounts[index] : null;
+    accountReview = review || null;
+    editingAccountIndex = !review && account ? index : -1;
+    accountForm.reset();
     $('#account-form-feedback').textContent = '';
-    $('#account-dialog-title').textContent = account ? '修改账号' : '添加账号';
-    $('#account-save').textContent = account ? '保存修改' : '保存账号';
+    $('#account-dialog-title').textContent = review ? '核对图片中的账号' : account ? '修改账号' : '添加账号';
+    $('#account-save').textContent = editingAccountIndex >= 0 ? '保存修改' : '保存账号';
+    accountReviewNote.hidden = !review;
+    if (review) {
+      accountReviewNote.textContent = account.site && account.user && account.pass
+        ? '图片在本机识别。请校对名称、账号和密码，确认后才会保存。'
+        : '图片在本机识别。请补齐空白字段并校对，确认后才会保存。';
+    }
+    accountReviewToggle.hidden = !review;
+    accountReviewToggle.setAttribute('aria-pressed', 'false');
+    accountReviewToggle.textContent = '显示密码';
+    accountPassword.type = review ? 'password' : 'text';
     if (account) {
       $('#account-site').value = account.site;
       $('#account-user').value = account.user;
-      $('#account-pass').value = account.pass;
+      accountPassword.value = account.pass;
       $('#account-secret').value = account.secret || '';
     }
-    $('#account-dialog').showModal();
+    accountDialog.showModal();
+    return true;
   }
 
   $('#account-add-open').addEventListener('click', function () {
     openAccountDialog(-1);
   });
   $('#account-dialog-close').addEventListener('click', function () {
+    accountDialog.close();
+  });
+  accountReviewToggle.addEventListener('click', function () {
+    var show = accountPassword.type === 'password';
+    accountPassword.type = show ? 'text' : 'password';
+    accountReviewToggle.textContent = show ? '隐藏密码' : '显示密码';
+    accountReviewToggle.setAttribute('aria-pressed', String(show));
+  });
+  accountDialog.addEventListener('close', function () {
+    var review = accountReview;
+    accountReview = null;
     editingAccountIndex = -1;
-    $('#account-dialog').close();
+    accountForm.reset();
+    $('#account-form-feedback').textContent = '';
+    if (review) review.done(review.saved);
   });
 
   /* ================= 初始化 ================= */

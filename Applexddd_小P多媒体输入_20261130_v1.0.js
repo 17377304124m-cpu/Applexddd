@@ -168,16 +168,17 @@
     }
   }
 
-  function init({ form, input, status, insertText, addAttachment, onVoiceMode, onAttachmentBusy }) {
+  function init({ form, input, status, insertText, addAttachment, reviewAccount, onVoiceMode, onAttachmentBusy }) {
     const host = form.querySelector('[data-chat-input-tools]');
     const voiceModeButton = form.querySelector('#p-voice-mode');
     const hold = form.querySelector('#p-voice-hold');
     if (!host || !voiceModeButton || !hold) return;
-    const labels = { image: '照片', file: '文件' };
-    const actions = { image: '取消识图', file: '取消读取' };
+    const labels = { image: '照片', file: '文件', account: '识图存账号' };
+    const actions = { image: '取消识图', file: '取消读取', account: '取消识图' };
     const icons = {
       image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 4-4 5 5"/>',
-      file: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18"/>'
+      file: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18"/>',
+      account: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M11 11h6m-2 0v2"/>'
     };
     host.insertAdjacentHTML('afterbegin', `${Object.entries(labels).map(([kind, label]) => `
       <button class="p-attachment-tile" type="button" data-media-action="${kind}">
@@ -185,6 +186,7 @@
         <span class="p-attachment-tile-label">${label}</span>
       </button>`).join('')}
       <input type="file" data-media-picker="image" accept="image/png,image/jpeg,image/webp" aria-label="选择照片" hidden>
+      <input type="file" data-media-picker="account" accept="image/png,image/jpeg,image/webp" aria-label="选择账号图片" hidden>
       <input type="file" data-media-picker="file" accept=".txt,.md,.csv,.tsv,.json,.log,.pdf,.docx" aria-label="选择文件" hidden>`);
 
     const handles = Object.fromEntries(Array.from(host.querySelectorAll('[data-media-action]'), button =>
@@ -408,14 +410,13 @@
         const file = picker.files?.[0];
         picker.value = '';
         if (!file || active || input.disabled) return;
-        const isImage = kind === 'image';
+        const isImage = kind !== 'file';
         const controller = new AbortController();
         const current = { kind, abort: () => controller.abort() };
         active = current;
         syncControls();
         status(isImage ? '正在准备本机图片识别…' : '正在本机提取文件文字…');
         try {
-          const thumbnail = isImage ? await readThumbnail(file, controller.signal) : '';
           checkAbort(controller.signal);
           const extracted = isImage ? (await root.ImageTextRecognizer.recognize(file, {
             signal: controller.signal,
@@ -426,11 +427,18 @@
             }
           })).text : await readDocument(file, controller.signal);
           if (active !== current) return;
+          const account = isImage ? root.PlannerAssistant.parseAccountImage(extracted || '') : null;
+          if (kind === 'account' || (account?.user && account.pass)) {
+            if (!reviewAccount(account)) status('请返回对话页后重新选择账号图片。', true);
+            return;
+          }
           const text = checkLength((extracted || '').trim());
           if (!isImage && !text) {
             status('文件里没有可识别的文字。', true);
             return;
           }
+          const thumbnail = isImage ? await readThumbnail(file, controller.signal) : '';
+          if (active !== current) return;
           const name = file.name.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 160) || (isImage ? '照片' : '文件');
           const attachment = isImage ? { kind: 'image', name, text, thumbnail } : { kind: 'file', name, text };
           if (!addAttachment(attachment)) {
@@ -439,7 +447,10 @@
             status(isImage && !text ? '已添加照片，未识别到文字，可另写说明。' : '已添加附件，可预览后发送。');
           }
         } catch (error) {
-          if (active === current) status(error.message || '文字识别未完成，请重试。', true);
+          if (active === current) {
+            status(kind === 'account' ? '账号图片识别未完成。请选择 15MB 以内的清晰 PNG、JPG 或 WEBP 图片后重试。'
+              : error.message || '文字识别未完成，请重试。', true);
+          }
         } finally {
           if (active === current) {
             active = null;
