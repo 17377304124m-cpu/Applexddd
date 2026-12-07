@@ -3,6 +3,8 @@
 
   var scheduleDate = typeof module === 'object' && module.exports
     ? require('./Applexddd_课表日期_20261119_v1.0.js') : root.ScheduleDate;
+  var appTheme = typeof module === 'object' && module.exports
+    ? require('./Applexddd_主题配色_20261207_v1.0.js') : root.AppTheme;
   var legacyKeys = ['profile', 'links', 'todos', 'scheduleWeek', 'accounts', 'birthdays', 'personalEvents', 'importedSchedule'];
   var currentKeys = legacyKeys.concat(['library', 'memory', 'chatHistory', 'theme']);
   var ledgerKeys = currentKeys.concat('ledger');
@@ -163,7 +165,7 @@
       });
     });
     recordIds(data.chatHistory, '聊天记录ID');
-    check(['light', 'dark', 'system'].includes(data.theme), '主题');
+    check(appTheme.isValid(data.theme), '主题');
   }
 
   function pick(record, fields) {

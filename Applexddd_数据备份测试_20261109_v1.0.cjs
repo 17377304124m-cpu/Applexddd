@@ -313,6 +313,18 @@ test('备份恢复保留跟随系统的主题选项', () => {
   assert.equal(JSON.parse(store.getItem('theme')), 'system');
 });
 
+test('五套配色都可以从备份恢复，主题值必须来自选项名单', () => {
+  for (const theme of ['indigo', 'parchment', 'cobalt', 'signal', 'botanical']) {
+    const parsed = api().parse(JSON.stringify(api().create({ ...data(), theme }, exportedAt)));
+    const storage = memoryStorage();
+    api().restore(storage, parsed);
+    assert.equal(JSON.parse(storage.getItem('theme')), theme);
+  }
+  for (const theme of ['__proto__', 'constructor', ['indigo']]) {
+    assert.throws(() => api().create({ ...data(), theme }, exportedAt), /主题/);
+  }
+});
+
 test('新版备份不导出记录中未经授权的字段', () => {
   const source = data();
   source.library = [{ id: 'note-1', title: '示例', note: '', url: '', apiKey: 'test-key' }];

@@ -18,21 +18,17 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon-192.png">
 
+  <link rel="stylesheet" href="styles.css?v=2.6.0">
+  <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.0"></script>
   <script>
     (() => {
       let theme = 'system';
       try {
-        if (JSON.parse(localStorage.getItem('themeSystemDefaultApplied')) === true) {
-          theme = JSON.parse(localStorage.getItem('theme'));
-        }
+        theme = JSON.parse(localStorage.getItem('theme'));
       } catch (error) {}
-      if (theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.dataset.theme = 'dark';
-        document.querySelector('meta[name="theme-color"]').content = '#111111';
-      }
+      AppTheme.apply(theme, window.matchMedia('(prefers-color-scheme: dark)').matches);
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=2.5.1">
   <link rel="stylesheet" href="Applexddd_小P界面_20261120_v1.0.css?v=2.3.5">
   <link rel="stylesheet" href="Applexddd_小P多媒体输入_20261130_v1.0.css?v=2.3.3">
   <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.3.0">
@@ -50,6 +46,7 @@
     <symbol id="mj-icon-todo" viewBox="0 0 24 24"><g><path d="M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4"/><rect width="6" height="6" x="3" y="4" rx="1"/></g></symbol>
     <symbol id="mj-icon-library" viewBox="0 0 24 24"><path d="M12 7v14m-9-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3a3 3 0 0 0-3-3z"/></symbol>
     <symbol id="mj-icon-web" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20"/></g></symbol>
+    <symbol id="mj-icon-translate" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-4M2 5h12M7 2h1m6 19 4-9 4 9m-7-2h6"/></symbol>
     <symbol id="mj-icon-playing-cards" viewBox="0 0 24 24">
       <path d="M8 6H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"/>
       <rect x="8" y="2" width="13" height="16" rx="2"/>
@@ -89,11 +86,11 @@
   <div class="app">
     <a class="skip-link" href="#main-area">跳到主要内容</a>
     <nav class="tabbar" aria-label="主导航">
-      <button class="tab active" type="button" data-page="task" aria-current="page">
-        <span class="tab-glyph"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-chat"></use></svg></span><span>任务</span>
-      </button>
-      <button class="tab" type="button" data-page="info">
+      <button class="tab active" type="button" data-page="info" aria-current="page">
         <span class="tab-glyph"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-calendar"></use></svg></span><span>信息</span>
+      </button>
+      <button class="tab" type="button" data-page="task">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-chat"></use></svg></span><span>对话</span>
       </button>
       <button class="tab" type="button" data-page="tools">
         <span class="tab-glyph"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-tools"></use></svg></span><span>工具</span>
@@ -103,9 +100,9 @@
       </button>
     </nav>
     <div id="main-area" class="workspace" tabindex="-1">
-      <main id="page-task" class="page active"></main>
+      <main id="page-task" class="page"></main>
 
-      <main id="page-info" class="page">
+      <main id="page-info" class="page active">
         <header class="page-heading page-heading-date">
           <h1>信息</h1>
           <time id="home-date" class="date-stamp"><span id="home-date-day"></span><span id="home-date-label"></span></time>
@@ -233,11 +230,12 @@
         <div data-section-menu>
           <header class="page-heading tool-directory-heading">
             <h1>工具</h1>
-            <button id="manage-tool-visibility" class="btn" type="button">自定义展示</button>
+            <button id="manage-tool-visibility" class="btn" type="button" aria-controls="tool-tag-options" aria-expanded="false">管理标签</button>
           </header>
           <p id="tool-visibility-feedback" class="life-feedback tool-visibility-feedback" role="status"></p>
-          <p id="tool-directory-empty" class="life-hint" hidden>暂无展示的工具。可在「自定义展示」重新勾选。</p>
-          <div id="tool-directory" class="menu-list" aria-label="工具列表">
+          <p id="tool-directory-empty" class="life-hint" hidden>暂无工具标签。点「管理标签」添加。</p>
+          <div id="tool-tag-options" class="tool-tag-options" hidden></div>
+          <div id="tool-directory" class="tool-tags" role="group" aria-label="工具标签" data-swipe-ignore>
           <button class="menu-row" type="button" data-open-panel="account">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-key"></use></svg></span>
             <span class="menu-label"><strong>账号</strong><small>管理账号、密码和验证码</small></span>
@@ -273,19 +271,22 @@
             <span class="menu-label"><strong>易经</strong><small>小六壬、六爻与卦象</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
+          <button class="menu-row" type="button" data-open-panel="translate">
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-translate"></use></svg></span>
+            <span class="menu-label"><strong>翻译</strong><small>选择语言并翻译文本</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
           </div>
         </div>
         <section class="menu-subview" data-subview="account" aria-labelledby="heading-account" hidden>
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-account" tabindex="-1">账号</h1>
-          </header>
-          <div id="tool-account">
-          <div class="info-section-heading">
-            <button id="account-add-open" class="icon-btn accent" title="添加账号" aria-label="添加账号">
+            <button id="account-add-open" class="icon-btn accent subview-action" type="button" title="添加账号" aria-label="添加账号">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
             </button>
-          </div>
+          </header>
+          <div id="tool-account">
           <p id="account-feedback" class="life-feedback" role="status"></p>
           <ul id="account-list" class="item-list"></ul>
           </div>
@@ -296,9 +297,9 @@
             <h1 id="heading-todo" tabindex="-1">待办</h1>
           </header>
           <div id="tool-todo">
-          <form id="todo-form" class="inline-form">
-            <input id="todo-input" type="text" placeholder="要做点什么？" aria-label="待办内容" maxlength="80" required>
-            <button type="submit" class="icon-btn accent" title="添加待办" aria-label="添加待办">
+          <form id="todo-form" class="inline-form todo-entry">
+            <input id="todo-input" type="text" placeholder="要做点什么？" aria-label="待办内容" maxlength="80" enterkeyhint="done" required hidden>
+            <button id="todo-add" type="button" class="icon-btn accent" title="添加待办" aria-label="添加待办" aria-controls="todo-input" aria-expanded="false">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
             </button>
           </form>
@@ -366,14 +367,12 @@
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-links" tabindex="-1">网址</h1>
+            <button id="link-add-open" class="icon-btn accent subview-action" type="button" title="添加链接" aria-label="添加链接">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
+            </button>
           </header>
           <p id="info-feedback" class="life-feedback" role="status"></p>
           <div id="tool-links">
-          <div class="info-section-heading">
-            <button id="link-add-open" class="icon-btn accent" title="添加链接" aria-label="添加链接">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
-            </button>
-          </div>
           <ul id="link-list" class="link-list"></ul>
           </div>
         </section>
@@ -390,6 +389,37 @@
             <h1 id="heading-yijing" tabindex="-1">易经</h1>
           </header>
           <div id="tool-yijing"></div>
+        </section>
+        <section class="menu-subview" data-subview="translate" aria-labelledby="heading-translate" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-translate" tabindex="-1">翻译</h1>
+          </header>
+          <form id="translate-form" class="life-form backup-card" aria-describedby="translate-service-note">
+            <div class="translate-languages">
+              <label>源语言<select id="translate-source"></select></label>
+              <button id="translate-swap" class="btn" type="button" aria-label="交换源语言和目标语言">⇄</button>
+              <label>目标语言<select id="translate-target"></select></label>
+            </div>
+            <label>翻译服务
+              <select id="translate-service">
+                <option value="mymemory">MyMemory · 免配置</option>
+                <option value="deepseek">DeepSeek · 使用小 P 配置</option>
+              </select>
+            </label>
+            <p id="translate-service-note" class="life-hint">点击翻译后，原文将发送给你选定的服务。</p>
+            <label>原文<textarea id="translate-input" rows="4" maxlength="4000" required spellcheck="false" autocomplete="off" placeholder="输入要翻译的文字"></textarea></label>
+            <div class="translate-actions">
+              <span id="translate-length" class="life-hint"></span>
+              <button class="btn primary" id="translate-submit" type="submit">翻译</button>
+            </div>
+            <p id="translate-status" class="life-feedback" role="status"></p>
+            <label>译文<textarea id="translate-output" rows="4" readonly spellcheck="false"></textarea></label>
+            <div class="translate-actions">
+              <button id="translate-copy" class="btn" type="button" disabled>复制译文</button>
+              <a id="translate-web" href="https://translate.google.com/" target="_blank" rel="noopener noreferrer" hidden>带原文打开 Google 翻译</a>
+            </div>
+          </form>
         </section>
       </main>
 
@@ -425,7 +455,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.5.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.6.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -473,6 +503,11 @@
             <label><input type="radio" name="mingjun-theme" value="system" checked> <span>跟随系统</span></label>
             <label><input type="radio" name="mingjun-theme" value="light"> <span>白色</span></label>
             <label><input type="radio" name="mingjun-theme" value="dark"> <span>黑色</span></label>
+            <label data-palette="indigo"><input type="radio" name="mingjun-theme" value="indigo"> <span class="theme-copy"><strong>A · 深雾靛蓝</strong><small>月光白 / 热力朱橘</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
+            <label data-palette="parchment"><input type="radio" name="mingjun-theme" value="parchment"> <span class="theme-copy"><strong>B · 羊皮纸米</strong><small>书卷浓黑 / 抹茶荧光绿</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
+            <label data-palette="cobalt"><input type="radio" name="mingjun-theme" value="cobalt"> <span class="theme-copy"><strong>C · 骄阳黄</strong><small>皇家钴蓝 / 朱砂红</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
+            <label data-palette="signal"><input type="radio" name="mingjun-theme" value="signal"> <span class="theme-copy"><strong>D · 冷感纸白</strong><small>科技碳黑 / 信号绯红</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
+            <label data-palette="botanical"><input type="radio" name="mingjun-theme" value="botanical"> <span class="theme-copy"><strong>E · 草木鲜绿</strong><small>柠檬亮黄 / 泡泡糖粉</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
           </fieldset>
           <p id="theme-feedback" class="life-feedback" role="status"></p>
         </section>
@@ -496,11 +531,14 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.5.1</h2>
+            <h2>MingJun 2.6.0</h2>
             <ul>
-              <li>自定义工具页显示的项目，在「我的 → 账号」修改头像、名字和个性签名。</li>
+              <li>信息设为首页。底栏依次为信息、对话、工具和我的。</li>
+              <li>工具标签可横向滚动和管理，新增翻译。账号与网址的加号移到标题栏，待办输入从右向左展开。</li>
+              <li>主题色新增五套配色，按住列表卡片时缩小并加深颜色。</li>
+              <li>在「我的 → 账号」修改头像、名字和个性签名。</li>
               <li>课表周次放入表头，整段课程统一着色。选图后可核对课程节次和上课时间。</li>
-              <li>信息右滑回任务。任务左滑进入对话历史，历史右滑回到当前对话。</li>
+              <li>信息左滑到对话。对话左滑进入历史，历史右滑回到当前对话。</li>
               <li>按钮提供按压与涟漪反馈，保存等操作完成后显示勾号。</li>
               <li>日历的日期安排支持删除个人日程和好友生日。</li>
               <li>小P 可在本机添加日程、好友生日、待办和账号。</li>
@@ -508,12 +546,11 @@
               <li>语音输入支持按住说话、松开转写。</li>
               <li>小P 对话改为无气泡文本，支持语音、图片文字、文件文本与联网检索。</li>
               <li>资料库新增诗词和地域特色，易经补充解析，德州可查看会击败当前牌面的对手手牌。</li>
-              <li>任务设为首页。小P 可以在本机处理日程、待办和好友生日。模型配置可选择记住 API Key。</li>
+              <li>模型配置可选择在此设备记住 API Key。</li>
               <li>今日新增诗词、地域和歌曲推荐，黄历可展开查看逐项释义。</li>
               <li>「信息 → 今日」显示历史上的今日和黄历宜忌，课表入口移至「工具」。</li>
               <li>主题默认跟随系统。</li>
               <li>小P 优先参考相关资料库条目，工具新增德州和易经。</li>
-              <li>主题色可手动切换黑白，任务页移除标题下方横线和快捷提示按钮。</li>
               <li>新增小P 对话、历史记录、模型 API 配置和记忆库。</li>
               <li>新增黑白主题及包含新资料的一键导出，支持导入旧版备份。</li>
               <li>统一底栏、目录和操作图标，更新小P 标志。</li>
@@ -651,26 +688,27 @@
   <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_日程识别_20261108_v1.0.js?v=1.15"></script>
   <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=1.15"></script>
-  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.5.1"></script>
+  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.6.0"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
   <script src="Applexddd_账单数据_20261201_v1.0.js"></script>
-  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.5.1"></script>
-  <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.5.0"></script>
+  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.6.0"></script>
+  <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.6.0"></script>
   <script src="Applexddd_待办管理_20261119_v1.0.js"></script>
   <script src="Applexddd_历史上的今日_20261130_v1.0.js?v=2.2.0"></script>
   <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.5.1"></script>
-  <script src="app.js?v=2.5.1"></script>
+  <script src="app.js?v=2.6.0"></script>
   <script src="Applexddd_资料库_20261120_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_回复图片_20261120_v1.0.js"></script>
   <script src="Applexddd_回复排版_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_对话流_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_小P联网检索_20261130_v1.0.js"></script>
   <script src="Applexddd_小P多媒体输入_20261130_v1.0.js?v=2.3.3"></script>
-  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.5.1"></script>
+  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.6.0"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
+  <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.6.0"></script>
 </body>
 </html>

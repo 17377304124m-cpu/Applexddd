@@ -62,6 +62,28 @@
     });
   }, true);
 
+  var pressedCard;
+  function releaseCard(event) {
+    if (!pressedCard || (event?.pointerId !== undefined && event.pointerId !== pressedCard.id)) return;
+    pressedCard.element.classList.remove('is-card-pressed');
+    pressedCard = null;
+  }
+  document.addEventListener('pointerdown', function (event) {
+    if (!event.isPrimary || event.button !== 0) return;
+    releaseCard();
+    var card = event.target.closest('.menu-row, .tool-tag, .tool-option, .item, .link-item, .theme-options label');
+    var control = event.target.closest('button, input, textarea, select');
+    if (!card || (control && control !== card)) return;
+    pressedCard = { element: card, id: event.pointerId, x: event.clientX, y: event.clientY };
+    card.classList.add('is-card-pressed');
+  }, { passive: true });
+  document.addEventListener('pointermove', function (event) {
+    if (pressedCard && Math.hypot(event.clientX - pressedCard.x, event.clientY - pressedCard.y) > 12) releaseCard(event);
+  }, { passive: true });
+  window.addEventListener('pointerup', releaseCard, true);
+  window.addEventListener('pointercancel', releaseCard, true);
+  window.addEventListener('blur', releaseCard);
+
   /* ================= 主导航 ================= */
   var tabs = document.querySelectorAll('.tabbar .tab');
   tabs.forEach(function (tab) {
@@ -85,7 +107,14 @@
   });
 
   function openSubview(page, name) {
-    page.querySelector('[data-section-menu]').hidden = Boolean(name);
+    if (page.id === 'page-tools') {
+      page.classList.toggle('has-tool-panel', Boolean(name));
+      page.querySelectorAll('#tool-directory [data-open-panel]').forEach(function (tag) {
+        tag.setAttribute('aria-pressed', String(name === tag.dataset.openPanel));
+      });
+    } else {
+      page.querySelector('[data-section-menu]').hidden = Boolean(name);
+    }
     page.querySelectorAll('[data-subview]').forEach(function (panel) {
       panel.hidden = panel.dataset.subview !== name;
       if (!panel.hidden) panel.querySelector('h1').focus({ preventScroll: true });
@@ -116,10 +145,11 @@
     }
   });
 
-  /* ================= 工具展示选择 ================= */
+  /* ================= 工具标签 ================= */
   {
     const directory = $('#tool-directory');
     const manage = $('#manage-tool-visibility');
+    const options = $('#tool-tag-options');
     const toolStatus = $('#tool-visibility-feedback');
     const toolEmpty = $('#tool-directory-empty');
     const storedHidden = store.get('hiddenTools', []);
@@ -128,12 +158,20 @@
     const toolRows = Array.from(directory.querySelectorAll('[data-open-panel]'), function (entry) {
       var id = entry.dataset.openPanel;
       var name = entry.querySelector('.menu-label strong').textContent;
-      var row = el('div', 'tool-directory-row');
-      var toggle = el('button', 'icon-btn tool-visibility-toggle');
+      var icon = entry.querySelector('.menu-symbol').innerHTML;
+      entry.className = 'tool-tag';
+      entry.setAttribute('aria-pressed', 'false');
+      entry.innerHTML = icon;
+      entry.append(name);
+
+      var row = el('div', 'tool-option');
+      var label = el('span');
+      label.innerHTML = icon;
+      label.append(name);
+      var toggle = el('button', 'btn tool-visibility-toggle');
       toggle.type = 'button';
-      toggle.setAttribute('aria-label', '展示' + name);
-      entry.before(row);
-      row.append(entry, toggle);
+      row.append(label, toggle);
+      options.appendChild(row);
       toggle.addEventListener('click', function () {
         var wasHidden = hiddenTools.has(id);
         var next = new Set(hiddenTools);
@@ -147,46 +185,49 @@
         renderToolVisibility();
         showSuccess(toolStatus, (wasHidden ? '已显示' : '已隐藏') + name + '。');
       });
-      return { id: id, row: row, toggle: toggle };
+      return { id: id, name: name, entry: entry, toggle: toggle };
     });
+
+    function updateTagEdges() {
+      directory.toggleAttribute('data-fade-start', directory.scrollLeft > 1);
+      directory.toggleAttribute('data-fade-end', directory.scrollLeft + directory.clientWidth < directory.scrollWidth - 1);
+    }
 
     function renderToolVisibility() {
       toolRows.forEach(function (tool) {
         var visible = !hiddenTools.has(tool.id);
-        tool.row.hidden = !isManaging && !visible;
-        tool.toggle.hidden = !isManaging;
-        tool.toggle.setAttribute('aria-pressed', String(visible));
-        tool.toggle.title = visible ? '隐藏此工具' : '显示此工具';
-        tool.toggle.innerHTML = svgIcon(visible ? 'check' : 'eye-off');
+        var action = visible ? '移除' : '添加';
+        tool.entry.hidden = !visible;
+        tool.toggle.textContent = action;
+        tool.toggle.setAttribute('aria-label', action + tool.name + '标签');
       });
-      toolEmpty.hidden = isManaging || toolRows.some(function (tool) { return !tool.row.hidden; });
+      directory.hidden = isManaging;
+      options.hidden = !isManaging;
+      toolEmpty.hidden = isManaging || toolRows.some(function (tool) { return !tool.entry.hidden; });
+      updateTagEdges();
     }
 
+    directory.addEventListener('scroll', updateTagEdges, { passive: true });
+    new ResizeObserver(updateTagEdges).observe(directory);
     manage.addEventListener('click', function () {
       isManaging = !isManaging;
-      manage.textContent = isManaging ? '完成' : '自定义展示';
-      toolStatus.textContent = isManaging ? '勾选要在工具页展示的项目。' : '';
+      if (isManaging) openSubview($('#page-tools'), '');
+      manage.textContent = isManaging ? '完成' : '管理标签';
+      manage.setAttribute('aria-expanded', String(isManaging));
+      toolStatus.textContent = '';
       renderToolVisibility();
     });
     renderToolVisibility();
   }
 
-  var theme = 'system';
-  if (store.get('themeSystemDefaultApplied', false) === true) {
-    theme = store.get('theme', 'system');
-    if (theme !== 'light' && theme !== 'dark') theme = 'system';
-  } else if (store.set('theme', 'system')) {
-    store.set('themeSystemDefaultApplied', true);
-  }
-  var themeLabels = { light: '白色', dark: '黑色', system: '跟随系统' };
+  var theme = store.get('theme', 'system');
+  if (!AppTheme.isValid(theme)) theme = 'system';
   var systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
   function renderTheme() {
-    var isDark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
-    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-    $('meta[name="theme-color"]').content = isDark ? '#111111' : '#f7f7f7';
+    AppTheme.apply(theme, systemTheme.matches);
     $('[name="mingjun-theme"][value="' + theme + '"]').checked = true;
-    $('#theme-current').textContent = themeLabels[theme];
+    $('#theme-current').textContent = AppTheme.labels[theme];
   }
 
   document.querySelectorAll('[name="mingjun-theme"]').forEach(function (option) {
@@ -809,12 +850,35 @@
     if (isFinite(nextArchive)) todoArchiveTimer = setTimeout(renderTodos, Math.min(nextArchive, 2147483647));
   }
 
+  var todoInput = $('#todo-input');
+  var todoAdd = $('#todo-add');
+  function setTodoEditor(open) {
+    todoInput.hidden = !open;
+    todoAdd.type = open ? 'submit' : 'button';
+    todoAdd.setAttribute('aria-expanded', String(open));
+    todoAdd.title = open ? '保存待办' : '添加待办';
+    todoAdd.setAttribute('aria-label', todoAdd.title);
+    todoAdd.innerHTML = svgIcon(open ? 'check' : 'plus');
+    (open ? todoInput : todoAdd).focus({ preventScroll: true });
+  }
+  todoAdd.addEventListener('click', function (event) {
+    if (!todoInput.hidden) return;
+    event.preventDefault();
+    setTodoEditor(true);
+  });
+  todoInput.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    setTodoEditor(false);
+  });
   $('#todo-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var text = $('#todo-input').value.trim();
+    if (todoInput.hidden) return;
+    var text = todoInput.value.trim();
     if (!text) return;
     if (saveTodos([{ text: text, done: false }].concat(todos))) {
       e.target.reset();
+      setTodoEditor(false);
       showSuccess($('#todo-feedback'), '待办已添加。');
     }
   });

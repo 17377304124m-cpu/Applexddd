@@ -72,6 +72,7 @@
   function bindTask(scope, openHistory) {
     bindTouch(scope, function (direction) {
       if (direction > 0) openHistory();
+      else root.document.querySelector('.tab[data-page="info"]').click();
     }, {
       allowed: '#p-open-history',
       excluded: pageExclusions + ', .p-message-form, .p-model-controls',

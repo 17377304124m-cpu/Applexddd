@@ -137,7 +137,7 @@ test('桌面鼠标拖动仍可关闭历史并避免误触打开会话', () => {
   assert.equal(dispatch('click', item, 152, 32), true);
 });
 
-test('历史空白区域左划进入信息，左划历史记录仍展开删除', () => {
+test('历史空白区域左划衔接下一页，左划历史记录仍展开删除', () => {
   const { row, item, backdrop, actions, dispatch } = createHistoryGesture(true);
   dispatch('touchstart', item, 140, 30);
   dispatch('touchend', item, 50, 30);
@@ -146,8 +146,8 @@ test('历史空白区域左划进入信息，左划历史记录仍展开删除',
   assert.deepEqual(actions, [[row, true], 'next']);
 });
 
-test('在底栏顺序中横滑，信息右滑返回当前对话，排除内层手势和表单', () => {
-  const pages = ['task', 'info', 'tools', 'personal'];
+test('信息左滑进入对话，对话右滑回信息，工具右滑回对话', () => {
+  const pages = ['info', 'task', 'tools', 'personal'];
   const routes = [];
   let active = 'info';
   const scopes = Object.fromEntries(pages.map(page => {
@@ -169,12 +169,13 @@ test('在底栏顺序中横滑，信息右滑返回当前对话，排除内层�
     innerWidth: 390,
     getSelection: () => ({ isCollapsed: true }),
     document: {
-      querySelector: selector => scopes[selector.slice(6)] || controls[selector],
+      querySelector: selector => selector === '.tab[data-page="info"]' ? buttons[0] : scopes[selector.slice(6)] || controls[selector],
       querySelectorAll: () => buttons
     }
   };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window });
   window.MobileSwipes.init();
+  window.MobileSwipes.bindTask(scopes.task, () => routes.push('history'));
 
   function swipe(scope, direction, matches = []) {
     const target = { closest: selector => selector.split(/,\s*/u).some(part => matches.includes(part)) ? target : null };
@@ -185,7 +186,12 @@ test('在底栏顺序中横滑，信息右滑返回当前对话，排除内层�
 
   swipe(scopes.info, -1, ['#calendar-grid']);
   swipe(controls['#calendar-grid'], -1, ['#calendar-grid', '.calendar-day', 'button']);
+  swipe(scopes.info, 1);
   swipe(scopes.info, -1);
+  swipe(scopes.task, -1, ['textarea']);
+  swipe(scopes.task, -1);
+  swipe(scopes.task, 1);
+  buttons[2].click();
   swipe(scopes.tools, -1, ['[data-swipe-ignore]']);
   swipe(scopes.tools, 1, ['textarea']);
   swipe(scopes.tools, -1, ['dialog']);
@@ -193,6 +199,5 @@ test('在底栏顺序中横滑，信息右滑返回当前对话，排除内层�
   swipe(scopes.personal, -1);
   swipe(scopes.personal, 1);
   swipe(scopes.tools, 1);
-  swipe(scopes.info, 1);
-  assert.deepEqual(routes, ['month-next', 'tools', 'personal', 'tools', 'info', 'task']);
+  assert.deepEqual(routes, ['month-next', 'task', 'history', 'info', 'tools', 'personal', 'tools', 'task']);
 });
