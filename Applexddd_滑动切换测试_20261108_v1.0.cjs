@@ -146,7 +146,7 @@ test('历史空白区域左划进入信息，左划历史记录仍展开删除',
   assert.deepEqual(actions, [[row, true], 'next']);
 });
 
-test('在底栏顺序中横滑，信息右滑打开任务的对话历史，排除内层手势和表单', () => {
+test('在底栏顺序中横滑，信息右滑返回当前对话，排除内层手势和表单', () => {
   const pages = ['task', 'info', 'tools', 'personal'];
   const routes = [];
   let active = 'info';
@@ -194,5 +194,5 @@ test('在底栏顺序中横滑，信息右滑打开任务的对话历史，排�
   swipe(scopes.personal, 1);
   swipe(scopes.tools, 1);
   swipe(scopes.info, 1);
-  assert.deepEqual(routes, ['month-next', 'tools', 'personal', 'tools', 'info', 'task', 'history']);
+  assert.deepEqual(routes, ['month-next', 'tools', 'personal', 'tools', 'info', 'task']);
 });

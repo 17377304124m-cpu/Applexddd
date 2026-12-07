@@ -1,6 +1,8 @@
 (function (root) {
   'use strict';
 
+  var scheduleDate = typeof module === 'object' && module.exports
+    ? require('./Applexddd_课表日期_20261119_v1.0.js') : root.ScheduleDate;
   var weekdays = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7 };
   var colors = ['green', 'orange', 'red', 'teal'];
   var numberList = '\\d+(?:\\s*[-–—~～至]\\s*\\d+)?(?:\\s*[,，、]\\s*\\d+(?:\\s*[-–—~～至]\\s*\\d+)?)*';
@@ -22,13 +24,18 @@
     return normalize(value).replace(/^第\s*/, '').replace(/(\d)[节周]/g, '$1');
   }
 
+  function readTimeRange(text) {
+    var range = text.match(/(?:^|[^\d])(\d{1,2}:\d{2}\s*[-–—~～至到]\s*\d{1,2}:\d{2})(?!\d)/);
+    return range ? scheduleDate.normalizeTimeRange(range[1]) : null;
+  }
+
   function newRow(day) {
     return { name: '', teacher: '', day: day || 0, periodsText: '', weeksText: '', room: '' };
   }
 
   function fieldsFromLine(line) {
     var fields = {};
-    var labels = /(课程名称|课程名|课程|名称|星期|上课日|节次|节数|周次|教学周|教室|上课地点|地点|授课教师|任课教师|教师|老师)[:：]/g;
+    var labels = /(课程名称|课程名|课程|名称|星期|上课日|节次|节数|周次|教学周|教室|上课地点|地点|授课教师|任课教师|教师|老师|上课时间|时间)[:：]/g;
     var matches = Array.from(line.matchAll(labels));
     matches.forEach(function (match, index) {
       var value = line.slice(match.index + match[0].length, index + 1 < matches.length ? matches[index + 1].index : line.length).trim();
@@ -38,6 +45,7 @@
       else if (/节次|节数/.test(label)) fields.periodsText = rangeText(value);
       else if (/周次|教学周/.test(label)) fields.weeksText = rangeText(value);
       else if (/教室|地点/.test(label)) fields.room = value;
+      else if (/时间/.test(label)) fields.time = readTimeRange(value) || '';
       else fields.teacher = value;
     });
     if (!matches.length) {
@@ -47,6 +55,8 @@
       if (day) fields.day = dayNumber(day[1]);
       if (periods) fields.periodsText = rangeText(periods[0]);
       if (weeks) fields.weeksText = rangeText(weeks[0]);
+      var time = readTimeRange(line);
+      if (time) fields.time = time;
     }
     return fields;
   }
@@ -136,30 +146,37 @@
     return headers;
   }
 
-  function parseOcr(data) {
+  function parseScreenshot(data) {
     data = data || {};
     var lines = ocrLines(data);
     var headers = columnHeaders(lines);
-    if (!headers.length) return parseLines(String(data.text || '').split(/\r?\n/), 0);
+    if (!headers.length) return { rows: parseLines(String(data.text || '').split(/\r?\n/), 0), periodTimes: {} };
     var bottom = Math.max.apply(null, headers.map(function (header) { return header.bottom; }));
     var columns = headers.map(function () { return []; });
+    var periodLabels = [];
     var left = headers[0].x - (headers[1].x - headers[0].x) / 2 + headers[0].width / 2;
     var last = headers.length - 1;
     var right = headers[last].x + (headers[last].x - headers[last - 1].x) / 2;
     lines.forEach(function (line) {
       if (line.bbox.y0 < bottom) return;
       var groups = headers.map(function () { return []; });
+      var periodWords = [];
       var words = (line.words || []).filter(function (word) { return word.bbox; });
       if (!words.length) words = [{ text: line.text, bbox: line.bbox }];
       words.forEach(function (word) {
         var x = (word.bbox.x0 + word.bbox.x1) / 2;
-        if (x < left || x > right) return;
+        if (x < left) { periodWords.push(word); return; }
+        if (x > right) return;
         var closest = 0;
         headers.forEach(function (header, index) {
           if (Math.abs(header.x - x) < Math.abs(headers[closest].x - x)) closest = index;
         });
         groups[closest].push(word);
       });
+      if (periodWords.length) {
+        periodWords.sort(function (a, b) { return a.bbox.x0 - b.bbox.x0; });
+        periodLabels.push({ y: line.bbox.y0, text: periodWords.map(function (word) { return word.text; }).join(' ') });
+      }
       groups.forEach(function (wordsInColumn, index) {
         if (!wordsInColumn.length) return;
         wordsInColumn.sort(function (a, b) { return a.bbox.x0 - b.bbox.x0; });
@@ -171,7 +188,36 @@
       column.sort(function (a, b) { return a.y - b.y; });
       rows = rows.concat(parseLines(column.map(function (line) { return line.text; }), headers[index].day));
     });
-    return rows;
+    var periodTimes = {};
+    var period = 0;
+    periodLabels.sort(function (a, b) { return a.y - b.y; }).forEach(function (label) {
+      var text = normalize(label.text);
+      var number = text.match(/^(?:第\s*)?(\d{1,2})(?:\s*节|(?=\s|$))/);
+      if (number) {
+        period = Number(number[1]);
+      } else if (!/^\d{1,2}:/.test(text)) {
+        period = 0;
+      }
+      var time = readTimeRange(text);
+      if (time && scheduleDate.periodTimes[period]) {
+        periodTimes[period] = time;
+        period = 0;
+      }
+    });
+    return { rows: rows, periodTimes: periodTimes };
+  }
+
+  function validatePeriodTimes(values) {
+    var times = {};
+    var errors = [];
+    Object.keys(scheduleDate.periodTimes).forEach(function (period) {
+      var value = normalize(values[period]);
+      if (!value) return;
+      var time = scheduleDate.normalizeTimeRange(value);
+      if (time) times[period] = time;
+      else errors.push('第' + period + '节请填写有效的起止时间，如 08:30–09:10');
+    });
+    return { periodTimes: times, errors: errors };
   }
 
   function parseNumbers(value, maximum, allowParity) {
@@ -210,11 +256,16 @@
       var day = Number(row.day);
       var periods = parseNumbers(row.periodsText, 12, false);
       var weeks = parseNumbers(row.weeksText, 60, true);
+      var timeText = normalize(row.time);
+      var time = scheduleDate.normalizeTimeRange(timeText);
       if (!name) errors.push(prefix + '请填写课程名称');
       if (!Number.isInteger(day) || day < 1 || day > 7) errors.push(prefix + '请选择星期一至星期日');
       if (!periods) errors.push(prefix + '节次应为1–12，可填写范围或用逗号分隔');
       if (!weeks) errors.push(prefix + '周次应为1–60，可填写范围、离散周次或单双周');
-      courses.push({ name: name, teacher: String(row.teacher || '').trim(), day: day, periods: periods, weeks: weeks, room: String(row.room || '').trim(), color: colors[index % colors.length] });
+      if (timeText && !time) errors.push(prefix + '上课时间应为有效的起止时间，如 08:30–10:15');
+      var course = { name: name, teacher: String(row.teacher || '').trim(), day: day, periods: periods, weeks: weeks, room: String(row.room || '').trim(), color: colors[index % colors.length] };
+      if (time) course.time = time;
+      courses.push(course);
     });
     return { courses: errors.length ? [] : courses, errors: errors };
   }
@@ -234,7 +285,13 @@
     return parts.join('、');
   }
 
-  var api = { parseOcr: parseOcr, validateRows: validateRows, formatRanges: formatRanges };
+  var api = {
+    parseOcr: function (data) { return parseScreenshot(data).rows; },
+    parseScreenshot: parseScreenshot,
+    validateRows: validateRows,
+    validatePeriodTimes: validatePeriodTimes,
+    formatRanges: formatRanges
+  };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ScheduleImport = api;
 })(typeof window === 'object' ? window : globalThis);

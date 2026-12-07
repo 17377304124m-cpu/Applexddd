@@ -24,6 +24,7 @@
     const apiKeys = new Map();
     const pending = new Map();
     const pendingBirthdays = new Map();
+    let pendingAccount = false;
     const replyThoughts = new Map();
     const failures = new Map();
     let activeId = null;
@@ -48,7 +49,7 @@
           <section class="p-welcome" aria-labelledby="p-welcome-title">
             <div class="p-mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#mj-icon-assistant"></use></svg></div>
             <h2 id="p-welcome-title">今天想做什么？</h2>
-            <p>可以安排日程、管理待办和记录好友生日。试着说「加个待办：交材料」。</p>
+            <p>可以在本机添加日程、生日、待办和账号。试着说「加个待办：交材料」。</p>
           </section>
           <div class="p-messages" role="log" aria-label="对话消息" aria-relevant="additions"></div>
           <div class="p-turn" hidden>
@@ -80,7 +81,7 @@
               <svg class="p-keyboard-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h1m3 0h1m3 0h1m3 0h1M6 12h1m3 0h1m3 0h1m3 0h1M7 16h10"/></svg>
             </button>
             <div class="p-message-entry">
-              <textarea id="p-message" aria-label="输入消息" rows="1" maxlength="${messageLimit}" placeholder="发送消息…" enterkeyhint="send" required></textarea>
+              <textarea id="p-message" aria-label="输入消息" rows="1" maxlength="${messageLimit}" placeholder="发送消息…" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false" required></textarea>
               <button id="p-voice-hold" type="button" class="p-voice-hold" title="按住开始说话，松开转写为草稿" hidden>按住说话</button>
             </div>
             <button id="p-show-tools" type="button" class="p-icon-btn p-show-tools" aria-controls="p-composer-tools" aria-expanded="false" aria-label="更多输入工具" title="更多输入工具"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg></button>
@@ -1086,16 +1087,39 @@
       }
     });
 
+    function clearComposer() {
+      messageInput.value = '';
+      draftAttachments = [];
+      renderDraftAttachments();
+      webToggle.setAttribute('aria-pressed', 'false');
+      mediaInput?.reset();
+      showComposerTools(false);
+    }
+
     messageForm.addEventListener('submit', event => {
       event.preventDefault();
       const content = messageInput.value.trim();
       const hasAttachments = draftAttachments.length > 0;
       if ((!content && !hasAttachments) || messageInput.disabled || messageInput.hidden || readingAttachment) return;
+      const parsed = window.PlannerAssistant.parse(content, pendingBirthdays.get(activeId), pendingAccount);
+      if (parsed?.type === 'addAccount' || parsed?.type === 'accountHelp') {
+        const privateCommand = hasAttachments && !parsed.cancel ? { type: 'accountHelp' } : parsed;
+        pendingAccount = privateCommand.type === 'accountHelp' && !privateCommand.cancel;
+        clearComposer();
+        let reply;
+        try {
+          reply = window.PlannerRecords.reply(privateCommand);
+        } catch {
+          reply = '未能确认账号保存结果。请到「工具 → 账号」核对。';
+        }
+        status(composerStatus, reply);
+        return;
+      }
       if (!content && !draftAttachments.some(item => item.text.trim())) {
         status(composerStatus, '附件里没有可读文字，请添加说明或换一张图。', true);
         return;
       }
-      const command = hasAttachments ? null : window.PlannerAssistant?.parse(content, pendingBirthdays.get(activeId));
+      const command = hasAttachments ? null : parsed;
       const online = !hasAttachments && !command && webToggle.getAttribute('aria-pressed') === 'true';
       if (!command && !online && !apiKeys.has(selectedProfile()?.id)) {
         status(composerStatus, '请先在配置中填写 DeepSeek API Key。', true);
@@ -1145,12 +1169,7 @@
       activeId = chat.id;
       if (command?.pendingBirthday) pendingBirthdays.set(chat.id, command.pendingBirthday);
       else pendingBirthdays.delete(chat.id);
-      messageInput.value = '';
-      draftAttachments = [];
-      renderDraftAttachments();
-      webToggle.setAttribute('aria-pressed', 'false');
-      mediaInput?.reset();
-      showComposerTools(false);
+      clearComposer();
       status(composerStatus, '');
       if (command) renderChat(true);
       else void requestReply(chat);

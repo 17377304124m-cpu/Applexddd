@@ -73,7 +73,7 @@
     bindTouch(scope, function (direction) {
       if (direction > 0) openHistory();
     }, {
-      allowed: '#p-open-history, .home-tools button',
+      allowed: '#p-open-history',
       excluded: pageExclusions + ', .p-message-form, .p-model-controls',
       enabled: function () { return scope.classList.contains('active') && !scope.classList.contains('p-keyboard-open'); },
       lockDistance: 8
@@ -152,9 +152,7 @@
       var page = root.document.querySelector('#page-' + tab.dataset.page);
       bindTouch(page, function (direction) {
         var next = tabs[index + direction];
-        if (!next) return;
-        next.click();
-        if (next.dataset.page === 'task') root.document.querySelector('#p-open-history')?.click();
+        if (next) next.click();
       }, {
         allowed: '[data-open-panel]',
         excluded: pageExclusions,

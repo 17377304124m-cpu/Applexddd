@@ -126,3 +126,38 @@ test('格式化离散集不能误写成连续范围', () => {
   assert.equal(schedule.formatRanges([4]),'4');
   assert.equal(schedule.formatRanges([]),'');
 });
+
+test('读取课程内的起止时间，核对保存时规范化并拒绝无效时刻', () => {
+  const rows = schedule.parseOcr({text:'课程：高等数学\n周一 第1-2节 第1-16周\n上课时间：8：30 至 10：15'});
+  assert.deepEqual(rows, [row({teacher:'', room:'', time:'08:30–10:15'})]);
+  const checked = schedule.validateRows([row({time:'8:30-10:15'})]);
+  assert.deepEqual(checked.errors, []);
+  assert.equal(checked.courses[0].time, '08:30–10:15');
+  for (const time of ['08:30', '08:30–07:30', '24:00–25:00', '08:70–09:00']) {
+    assert.ok(schedule.validateRows([row({time})]).errors.some(error => error.includes('上课时间')));
+  }
+});
+
+test('表格左侧明确标注的节次和时段可读入作息时间', () => {
+  const word = (text, x0, x1, y0) => ({text, bbox:{x0, x1, y0, y1:y0 + 16}});
+  const line = (...words) => ({
+    text: words.map(word => word.text).join(' '),
+    bbox: {...words[0].bbox, x1:words.at(-1).bbox.x1},
+    words
+  });
+  const lines = [
+    line(word('节次',10,70,10), word('周一',120,165,10), word('周二',300,345,10)),
+    line(word('第1节',15,70,50), word('课程：高等数学',115,220,50)),
+    line(word('08:30–09:10',8,80,73), word('第1-2节 第1-16周',115,220,73)),
+    line(word('第2节 09:20–10:00',8,80,105)),
+    line(word('第3节',15,70,150)),
+    line(word('25:00–26:00',8,80,172))
+  ];
+  const result = schedule.parseScreenshot({blocks:[{paragraphs:[{lines}]}]});
+  assert.deepEqual(result.rows,[row({teacher:'',room:''})]);
+  assert.deepEqual(result.periodTimes, {1:'08:30–09:10',2:'09:20–10:00'});
+  assert.deepEqual(schedule.validatePeriodTimes({1:'8:30-9:10',2:''}), {
+    periodTimes:{1:'08:30–09:10'}, errors:[]
+  });
+  assert.ok(schedule.validatePeriodTimes({1:'09:00–08:00'}).errors.length);
+});

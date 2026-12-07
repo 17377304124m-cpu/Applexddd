@@ -34,7 +34,36 @@
     return [today, shiftDay(today, defaultDays - 1)];
   }
 
-  function parse(message, pendingBirthday) {
+  function parseAccount(message, pending) {
+    const text = message.trim().replace(/^小\s*p[\s,，:：]*/i, '')
+      .replace(/^(?:你)?(?:可以|能不能|能否|能)\s*(?=帮我)/, '')
+      .replace(/^(?:(?:麻烦|请)?帮我\s*|请\s*)/, '');
+    if (/^取消(?:录入|添加|保存)账号[。！!]*$/.test(text)) return { type: 'accountHelp', cancel: true };
+    const request = text.match(/^(?:(?:我想|我要|我需要)\s*)?(?:新增|添加|新建|加个|加一个|记录|记一下|记下|登记|录入|保存)\s*(?:一(?:个|条))?\s*/);
+    const subject = request ? text.slice(request[0].length) : text;
+    const accountSubject = /^(?:把\s*)?(?:[^。！？!?，,；;:\r\n]{1,30}的)?(?:账号|帐号|用户名|登录名|密码|口令|password|passwd)/i;
+    const credentialFields = /(?:账号|帐号|用户名|登录名|密码|口令|password|passwd)\s*(?:[:：=]|是|为|设为|改成|改为)|^(?:我的(?:登录)?密码|(?:登录)?(?:账号|帐号|用户名|密码|口令)|password|passwd)\s+\S/i;
+    if (!pending && !credentialFields.test(text) && !accountSubject.test(subject) &&
+        !/^(?:不要|先别|别|查看|查找|查询|给我看看).*(?:账号|帐号|密码|口令)/.test(text)) return null;
+    if (!request) return { type: 'accountHelp' };
+
+    const body = subject.replace(/^(?:把\s*)?(?:账号|帐号)(?:信息|记录)?[\s:：,，;；]+/, '');
+    const fields = body.match(/^(?:把\s*)?(.*?)(?:[\s,，;；:：]+|的)(?:登录账号|账号|帐号|用户名|登录名)\s*(?:[:：=]|是|为|\s+)\s*(.+?)[\s,，;；]+(?:登录密码|密码|口令)\s*(?:[:：=]|是|为|\s+)\s*(.+)$/s);
+    if (!fields) return { type: 'accountHelp' };
+
+    const site = fields[1].replace(/^(?:网站名称|平台名称|站点名称|名称|网站|平台|站点)\s*(?:[:：=]|是|为|\s+)\s*/, '').trim();
+    const user = fields[2].trim();
+    const rawPassword = fields[3].trim();
+    const quoted = rawPassword.match(/^(?:“(.*)”|「(.*)」|"(.*)"|『(.*)』)$/);
+    const pass = quoted ? quoted.slice(1).find(value => value !== undefined) : rawPassword;
+    if (!site || site.length > 30 || !user || user.length > 60 || !pass || pass.length > 60 ||
+        /[\u0000-\u001f\u007f]/.test(site + user + pass)) return { type: 'accountHelp' };
+    return { type: 'addAccount', account: { site, user, pass } };
+  }
+
+  function parse(message, pendingBirthday, pendingAccount) {
+    const account = parseAccount(message, pendingAccount);
+    if (account) return account;
     const raw = message.trim().normalize('NFKC').replace(/^小\s*p[\s,，:：]*/i, '');
     const politeRequest = /^(?:你)?(?:可以|能不能|能否|能)\s*帮我\s*/;
     const value = (politeRequest.test(raw) ? raw.replace(politeRequest, '').replace(/[吗么][?？!！。]*$/, '') : raw)
@@ -195,6 +224,17 @@
     const failed = '本机保存失败，请检查浏览器存储后重试。';
 
     if (type === 'help') return command.reply;
+    if (type === 'accountHelp') {
+      return command.cancel ? '已退出账号录入。' :
+        '请一次填写名称、账号和密码，例如「新增账号：名称：平台；账号：用户名；密码：“示例”」。也可到「工具 → 账号」填写，或发送「取消录入账号」。';
+    }
+    if (type === 'addAccount') {
+      const { site, user } = command.account;
+      if (data.accounts.some(account => account.site === site && account.user === user)) {
+        return '已存在同名同账号的记录。请到「工具 → 账号」查看或修改。';
+      }
+      return data.addAccount(command.account) ? '已添加账号。可到「工具 → 账号」查看。' : failed;
+    }
 
     if (type === 'addTodo') {
       if (!text || text.length > 80) return '请填写 1–80 字的待办内容。';

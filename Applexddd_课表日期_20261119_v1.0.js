@@ -20,7 +20,16 @@
     return getForCalendarDay(date.getFullYear(), date.getMonth() + 1, date.getDate());
   }
 
-  var api = { getCurrent: getCurrent, getForCalendarDay: getForCalendarDay, periodTimes: periodTimes };
+  function normalizeTimeRange(value) {
+    if (typeof value !== 'string') return null;
+    var match = value.trim().match(/^(\d{1,2}):([0-5]\d)\s*[-–—~～至到]\s*(\d{1,2}):([0-5]\d)$/);
+    if (!match || Number(match[1]) > 23 || Number(match[3]) > 23) return null;
+    var start = match[1].padStart(2, '0') + ':' + match[2];
+    var end = match[3].padStart(2, '0') + ':' + match[4];
+    return start < end ? start + '–' + end : null;
+  }
+
+  var api = { getCurrent: getCurrent, getForCalendarDay: getForCalendarDay, periodTimes: periodTimes, normalizeTimeRange: normalizeTimeRange };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ScheduleDate = api;
 })(typeof window === 'object' ? window : globalThis);

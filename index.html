@@ -32,7 +32,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=2.5.0">
+  <link rel="stylesheet" href="styles.css?v=2.5.1">
   <link rel="stylesheet" href="Applexddd_小P界面_20261120_v1.0.css?v=2.3.5">
   <link rel="stylesheet" href="Applexddd_小P多媒体输入_20261130_v1.0.css?v=2.3.3">
   <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.3.0">
@@ -233,9 +233,10 @@
         <div data-section-menu>
           <header class="page-heading tool-directory-heading">
             <h1>工具</h1>
-            <button id="manage-home-tools" class="btn" type="button">自定义首页</button>
+            <button id="manage-tool-visibility" class="btn" type="button">自定义展示</button>
           </header>
-          <p id="home-tool-feedback" class="life-feedback home-tool-feedback" role="status"></p>
+          <p id="tool-visibility-feedback" class="life-feedback tool-visibility-feedback" role="status"></p>
+          <p id="tool-directory-empty" class="life-hint" hidden>暂无展示的工具。可在「自定义展示」重新勾选。</p>
           <div id="tool-directory" class="menu-list" aria-label="工具列表">
           <button class="menu-row" type="button" data-open-panel="account">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-key"></use></svg></span>
@@ -320,33 +321,37 @@
               <button id="schedule-import" class="btn primary" type="button">识别课表图片</button>
             </div>
             <p id="schedule-feedback" class="life-feedback" role="status" hidden></p>
-            <div class="week-picker">
-              <button id="week-prev" class="icon-btn" title="上一周" aria-label="上一周">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
-              </button>
-              <div id="week-label" class="week-label" aria-live="polite"></div>
-              <button id="week-next" class="icon-btn" title="下一周" aria-label="下一周">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
-              </button>
-            </div>
-            <p id="schedule-empty" class="schedule-empty" role="status" hidden>本周没有课程</p>
-            <p class="schedule-scroll-hint">横向滑动查看整周</p>
-            <div id="schedule-table-scroll" class="schedule-table-scroll" role="region" aria-label="每周课程表" tabindex="0" data-swipe-ignore>
-              <table id="schedule-table" class="schedule-table" aria-labelledby="week-label">
-                <thead>
-                  <tr>
-                    <th scope="col">节次</th>
-                    <th scope="col" data-day="1">周一</th>
-                    <th scope="col" data-day="2">周二</th>
-                    <th scope="col" data-day="3">周三</th>
-                    <th scope="col" data-day="4">周四</th>
-                    <th scope="col" data-day="5">周五</th>
-                    <th scope="col" data-day="6">周六</th>
-                    <th scope="col" data-day="7">周日</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="schedule-table-frame">
+              <div class="schedule-table-heading">
+                <div class="week-picker">
+                  <button id="week-prev" class="icon-btn" type="button" title="上一周" aria-label="上一周">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
+                  </button>
+                  <div id="week-label" class="week-label" aria-live="polite"></div>
+                  <button id="week-next" class="icon-btn" type="button" title="下一周" aria-label="下一周">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+                  </button>
+                </div>
+                <p class="schedule-scroll-hint">横向滑动查看整周</p>
+              </div>
+              <p id="schedule-empty" class="schedule-empty" role="status" hidden>本周没有课程</p>
+              <div id="schedule-table-scroll" class="schedule-table-scroll" role="region" aria-label="每周课程表" tabindex="0" data-swipe-ignore>
+                <table id="schedule-table" class="schedule-table" aria-labelledby="week-label">
+                  <thead>
+                    <tr>
+                      <th scope="col">节次</th>
+                      <th scope="col" data-day="1">周一</th>
+                      <th scope="col" data-day="2">周二</th>
+                      <th scope="col" data-day="3">周三</th>
+                      <th scope="col" data-day="4">周四</th>
+                      <th scope="col" data-day="5">周五</th>
+                      <th scope="col" data-day="6">周六</th>
+                      <th scope="col" data-day="7">周日</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -392,7 +397,7 @@
         <div data-section-menu>
           <header class="page-heading"><h1>我的</h1></header>
           <button class="menu-row profile-row" type="button" data-open-panel="profile">
-            <img class="menu-avatar" src="Applexddd_素描头像_20261108_v1.0.jpg" alt="">
+            <img id="menu-profile-avatar" class="menu-avatar" src="Applexddd_素描头像_20261108_v1.0.jpg" alt="">
             <span class="menu-label"><strong id="menu-profile-name">明军</strong><small>账号</small></span>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
@@ -420,7 +425,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.4.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.5.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -429,12 +434,17 @@
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-profile" tabindex="-1">账号</h1>
           </header>
-          <section class="personal-card" aria-label="个人资料">
-            <img class="personal-avatar" src="Applexddd_素描头像_20261108_v1.0.jpg" alt="个人头像">
-            <h2 id="profile-name" class="profile-name">明军</h2>
-            <p id="profile-tagline" class="profile-tagline">保持好奇，持续行动</p>
-            <button id="profile-edit-btn" class="btn primary" title="编辑资料" aria-label="编辑资料">编辑资料</button>
-          </section>
+          <form id="profile-form" class="personal-card" aria-label="个人资料">
+            <button id="profile-avatar-pick" class="profile-avatar-pick" type="button">
+              <img id="profile-avatar" class="personal-avatar" src="Applexddd_素描头像_20261108_v1.0.jpg" alt="">
+              <span>更换头像</span>
+            </button>
+            <input id="profile-photo" type="file" accept="image/*" hidden>
+            <label>名字<input id="profile-name" type="text" maxlength="20" autocomplete="name" required></label>
+            <label>个性签名<input id="profile-tagline" type="text" maxlength="40"></label>
+            <button id="profile-save" class="btn primary" type="submit">保存资料</button>
+            <p id="profile-feedback" class="life-feedback" role="status"></p>
+          </form>
         </section>
         <section class="menu-subview" data-subview="backup" aria-labelledby="heading-backup" hidden>
           <header class="subview-heading">
@@ -486,13 +496,14 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.5.0</h2>
+            <h2>MingJun 2.5.1</h2>
             <ul>
-              <li>工具页可自定义首页快捷入口。课表选图后自动识别，确认后按周表格查看。</li>
-              <li>手机可左右滑动切换页面。任务左滑进入对话历史，历史右滑回到当前对话。</li>
+              <li>自定义工具页显示的项目，在「我的 → 账号」修改头像、名字和个性签名。</li>
+              <li>课表周次放入表头，整段课程统一着色。选图后可核对课程节次和上课时间。</li>
+              <li>信息右滑回任务。任务左滑进入对话历史，历史右滑回到当前对话。</li>
               <li>按钮提供按压与涟漪反馈，保存等操作完成后显示勾号。</li>
               <li>日历的日期安排支持删除个人日程和好友生日。</li>
-              <li>直接告诉小P 好友生日、日程或待办，小P 会把识别出的事项写入对应记录。</li>
+              <li>小P 可在本机添加日程、好友生日、待办和账号。</li>
               <li>输入栏加号展开照片、文件和联网入口。照片与文件在发送前可预览或移除。</li>
               <li>语音输入支持按住说话、松开转写。</li>
               <li>小P 对话改为无气泡文本，支持语音、图片文字、文件文本与联网检索。</li>
@@ -619,8 +630,12 @@
       </div>
       <p id="schedule-import-status" class="life-feedback" role="status"></p>
       <div id="schedule-review" hidden>
-        <p id="schedule-review-hint" class="life-hint">请对照原图核对课程，补齐星期、节次和周次后保存。</p>
+        <p id="schedule-review-hint" class="life-hint">请对照原图核对课程、节次和时间，补齐星期和周次后保存。</p>
         <form id="schedule-review-form">
+          <details id="schedule-period-editor" class="schedule-period-editor">
+            <summary>各节次作息时间</summary>
+            <div id="schedule-period-times" class="schedule-course-fields"></div>
+          </details>
           <div id="schedule-course-rows"></div>
           <button id="schedule-add-course" type="button" class="btn">添加课程</button>
           <button id="schedule-save" type="submit" class="btn primary">确认更新课表</button>
@@ -630,31 +645,31 @@
   </dialog>
   <script src="Applexddd_农历历法_20261108_v1.0.js"></script>
   <script src="Applexddd_日历_20261108_v1.0.js?v=2.1.1"></script>
-  <script src="Applexddd_课表导入_20261108_v1.0.js"></script>
+  <script src="Applexddd_课表日期_20261119_v1.0.js?v=2.5.1"></script>
+  <script src="Applexddd_课表导入_20261108_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_图片识别_20261108_v1.0.js"></script>
-  <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=20261207"></script>
+  <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_日程识别_20261108_v1.0.js?v=1.15"></script>
   <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=1.15"></script>
-  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.5.0"></script>
+  <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
   <script src="Applexddd_账单数据_20261201_v1.0.js"></script>
-  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.4.0"></script>
+  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.5.0"></script>
   <script src="Applexddd_待办管理_20261119_v1.0.js"></script>
-  <script src="Applexddd_课表日期_20261119_v1.0.js?v=2.0.9"></script>
   <script src="Applexddd_历史上的今日_20261130_v1.0.js?v=2.2.0"></script>
   <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.3.0"></script>
-  <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.3.3"></script>
-  <script src="app.js?v=2.5.0"></script>
+  <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.5.1"></script>
+  <script src="app.js?v=2.5.1"></script>
   <script src="Applexddd_资料库_20261120_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_回复图片_20261120_v1.0.js"></script>
   <script src="Applexddd_回复排版_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_对话流_20261120_v1.0.js?v=2.0.7"></script>
   <script src="Applexddd_小P联网检索_20261130_v1.0.js"></script>
   <script src="Applexddd_小P多媒体输入_20261130_v1.0.js?v=2.3.3"></script>
-  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.5.0"></script>
+  <script src="Applexddd_小P对话_20261120_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
 </body>

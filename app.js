@@ -64,11 +64,9 @@
 
   /* ================= 主导航 ================= */
   var tabs = document.querySelectorAll('.tabbar .tab');
-  var openedHomeTool = '';
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {
       var changingPage = !tab.classList.contains('active');
-      openedHomeTool = '';
       tabs.forEach(function (t) {
         t.classList.remove('active');
         t.removeAttribute('aria-current');
@@ -113,88 +111,65 @@
       var panel = back.closest('[data-subview]');
       var page = panel.closest('.menu-page');
       openSubview(page, '');
-      if (openedHomeTool === panel.dataset.subview) {
-        $('.tab[data-page="task"]').click();
-        $('[data-home-tool="' + panel.dataset.subview + '"]')?.focus({ preventScroll: true });
-        return;
-      }
-      page.querySelector('[data-open-panel="' + panel.dataset.subview + '"]').focus({ preventScroll: true });
+      var trigger = page.querySelector('[data-open-panel="' + panel.dataset.subview + '"]');
+      (trigger.getClientRects().length ? trigger : $('#manage-tool-visibility')).focus({ preventScroll: true });
     }
   });
 
-  /* ================= 首页工具 ================= */
-  window.addEventListener('DOMContentLoaded', function () {
-    var header = $('#page-task .p-chat-header');
-    if (!header) return;
-    var directory = $('#tool-directory');
-    var manage = $('#manage-home-tools');
-    var status = $('#home-tool-feedback');
-    var shortcuts = el('div', 'home-tools');
-    shortcuts.setAttribute('role', 'group');
-    shortcuts.setAttribute('aria-label', '首页工具');
-    header.appendChild(shortcuts);
-
-    var tools = new Map();
-    var isManaging = false;
-    directory.querySelectorAll('[data-open-panel]').forEach(function (entry) {
+  /* ================= 工具展示选择 ================= */
+  {
+    const directory = $('#tool-directory');
+    const manage = $('#manage-tool-visibility');
+    const toolStatus = $('#tool-visibility-feedback');
+    const toolEmpty = $('#tool-directory-empty');
+    const storedHidden = store.get('hiddenTools', []);
+    let hiddenTools = new Set(Array.isArray(storedHidden) ? storedHidden : []);
+    let isManaging = false;
+    const toolRows = Array.from(directory.querySelectorAll('[data-open-panel]'), function (entry) {
       var id = entry.dataset.openPanel;
       var name = entry.querySelector('.menu-label strong').textContent;
       var row = el('div', 'tool-directory-row');
-      var pin = el('button', 'icon-btn home-tool-pin');
-      pin.type = 'button';
-      pin.setAttribute('aria-label', '固定' + name + '到首页');
-      pin.hidden = true;
+      var toggle = el('button', 'icon-btn tool-visibility-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-label', '展示' + name);
       entry.before(row);
-      row.append(entry, pin);
-      tools.set(id, { name: name, pin: pin, icon: entry.querySelector('.menu-symbol').innerHTML });
-      pin.addEventListener('click', function () {
-        var wasPinned = pinned.includes(id);
-        var next = wasPinned ? pinned.filter(function (tool) { return tool !== id; }) : pinned.concat(id);
-        if (!store.set('homeTools', next)) {
-          status.textContent = '保存失败，请检查浏览器存储权限。';
+      row.append(entry, toggle);
+      toggle.addEventListener('click', function () {
+        var wasHidden = hiddenTools.has(id);
+        var next = new Set(hiddenTools);
+        if (wasHidden) next.delete(id);
+        else next.add(id);
+        if (!store.set('hiddenTools', Array.from(next))) {
+          toolStatus.textContent = '保存失败，请检查浏览器存储权限。';
           return;
         }
-        pinned = next;
-        renderPinnedTools();
-        showSuccess(status, wasPinned ? '已从首页移除' + name + '。' : '已将' + name + '添加到首页。');
+        hiddenTools = next;
+        renderToolVisibility();
+        showSuccess(toolStatus, (wasHidden ? '已显示' : '已隐藏') + name + '。');
       });
+      return { id: id, row: row, toggle: toggle };
     });
 
-    var stored = store.get('homeTools', []);
-    var pinned = Array.isArray(stored) ? Array.from(new Set(stored.filter(function (id) { return tools.has(id); }))) : [];
-    function renderPinnedTools() {
-      tools.forEach(function (tool, id) {
-        var selected = pinned.includes(id);
-        tool.pin.setAttribute('aria-pressed', String(selected));
-        tool.pin.title = selected ? '从首页移除' + tool.name : '添加' + tool.name + '到首页';
-        tool.pin.innerHTML = svgIcon(selected ? 'check' : 'plus');
+    function renderToolVisibility() {
+      toolRows.forEach(function (tool) {
+        var visible = !hiddenTools.has(tool.id);
+        tool.row.hidden = !isManaging && !visible;
+        tool.toggle.hidden = !isManaging;
+        tool.toggle.setAttribute('aria-pressed', String(visible));
+        tool.toggle.title = visible ? '隐藏此工具' : '显示此工具';
+        tool.toggle.innerHTML = svgIcon(visible ? 'check' : 'eye-off');
       });
-      shortcuts.hidden = !pinned.length;
-      shortcuts.replaceChildren();
-      pinned.forEach(function (id) {
-        var tool = tools.get(id);
-        var shortcut = el('button', 'btn home-tool-shortcut');
-        shortcut.type = 'button';
-        shortcut.dataset.homeTool = id;
-        shortcut.innerHTML = tool.icon;
-        shortcut.append(document.createTextNode(tool.name));
-        shortcut.addEventListener('click', function () {
-          $('.tab[data-page="tools"]').click();
-          openSubview($('#page-tools'), id);
-          openedHomeTool = id;
-        });
-        shortcuts.appendChild(shortcut);
-      });
+      toolEmpty.hidden = isManaging || toolRows.some(function (tool) { return !tool.row.hidden; });
     }
 
     manage.addEventListener('click', function () {
       isManaging = !isManaging;
-      manage.textContent = isManaging ? '完成' : '自定义首页';
-      status.textContent = isManaging ? '点击工具右侧的加号添加到首页，再点一次即可移除。' : '';
-      tools.forEach(function (tool) { tool.pin.hidden = !isManaging; });
+      manage.textContent = isManaging ? '完成' : '自定义展示';
+      toolStatus.textContent = isManaging ? '勾选要在工具页展示的项目。' : '';
+      renderToolVisibility();
     });
-    renderPinnedTools();
-  }, { once: true });
+    renderToolVisibility();
+  }
 
   var theme = 'system';
   if (store.get('themeSystemDefaultApplied', false) === true) {
@@ -236,39 +211,88 @@
     tagline: '保持好奇，持续行动'
   });
 
-  var nameEl = $('#profile-name');
-  var taglineEl = $('#profile-tagline');
-  var editBtn = $('#profile-edit-btn');
-  var editing = false;
+  var profileName = $('#profile-name');
+  var profileTagline = $('#profile-tagline');
+  var profileAvatar = $('#profile-avatar');
+  var menuAvatar = $('#menu-profile-avatar');
+  var defaultAvatar = profileAvatar.getAttribute('src');
+  var avatarFile = $('#profile-photo');
+  var profileSave = $('#profile-save');
+  var profileFeedback = $('#profile-feedback');
+  var draftAvatar = DataBackup.isProfileAvatar(profile.avatar) ? profile.avatar : '';
+  var avatarReadId = 0;
+  profileName.value = profile.name;
+  profileTagline.value = profile.tagline;
+  $('#menu-profile-name').textContent = profile.name;
+  [profileAvatar, menuAvatar].forEach(function (image) {
+    image.addEventListener('error', function () {
+      var source = image.getAttribute('src');
+      if (source === defaultAvatar) return;
+      if (image === profileAvatar && source === draftAvatar) draftAvatar = '';
+      image.src = defaultAvatar;
+    });
+  });
+  profileAvatar.src = menuAvatar.src = draftAvatar || defaultAvatar;
 
-  function renderProfile() {
-    nameEl.textContent = profile.name;
-    taglineEl.textContent = profile.tagline;
-    $('#menu-profile-name').textContent = profile.name;
-  }
-
-  editBtn.addEventListener('click', function () {
-    if (!editing) {
-      editing = true;
-      editBtn.title = '保存资料';
-      editBtn.setAttribute('aria-label', '保存资料');
-      editBtn.textContent = '保存资料';
-      nameEl.innerHTML = '<input id="edit-name" class="editing-input" maxlength="20">';
-      taglineEl.innerHTML = '<input id="edit-tagline" class="editing-input" maxlength="40">';
-      $('#edit-name').value = profile.name;
-      $('#edit-tagline').value = profile.tagline;
-      editBtn.classList.add('accent');
-    } else {
-      editing = false;
-      profile.name = $('#edit-name').value.trim() || profile.name;
-      profile.tagline = $('#edit-tagline').value.trim();
-      store.set('profile', profile);
-      renderProfile();
-      editBtn.classList.remove('accent');
-      editBtn.title = '编辑资料';
-      editBtn.setAttribute('aria-label', '编辑资料');
-      editBtn.textContent = '编辑资料';
+  $('#profile-avatar-pick').addEventListener('click', function () { avatarFile.click(); });
+  avatarFile.addEventListener('change', async function () {
+    var file = avatarFile.files[0];
+    if (!file) return;
+    avatarFile.value = '';
+    var readId = ++avatarReadId;
+    if (!/^image\/(png|jpeg|webp|heic|heif|gif|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
+      profileSave.disabled = false;
+      profileFeedback.textContent = '请选择 15MB 以内的照片。';
+      return;
     }
+    profileSave.disabled = true;
+    profileFeedback.textContent = '正在读取头像…';
+    var photoUrl = URL.createObjectURL(file);
+    try {
+      var photo = new Image();
+      photo.src = photoUrl;
+      await photo.decode();
+      if (readId !== avatarReadId) return;
+      var side = Math.min(photo.naturalWidth, photo.naturalHeight);
+      var canvas = el('canvas');
+      canvas.width = canvas.height = 256;
+      var context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, 256, 256);
+      context.drawImage(photo, (photo.naturalWidth - side) / 2, (photo.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+      var avatar = canvas.toDataURL('image/jpeg', 0.88);
+      if (!DataBackup.isProfileAvatar(avatar)) throw new Error('头像生成失败');
+      draftAvatar = avatar;
+      profileAvatar.src = draftAvatar;
+      profileFeedback.textContent = '';
+    } catch (error) {
+      if (readId === avatarReadId) profileFeedback.textContent = '无法读取这张照片，请换一张 PNG 或 JPG 图片。';
+    } finally {
+      URL.revokeObjectURL(photoUrl);
+      if (readId === avatarReadId) profileSave.disabled = false;
+    }
+  });
+  $('#profile-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var name = profileName.value.trim();
+    if (!name) {
+      profileFeedback.textContent = '请填写名字。';
+      profileName.focus();
+      return;
+    }
+    var next = Object.assign({}, profile, { name: name, tagline: profileTagline.value.trim() });
+    if (draftAvatar) next.avatar = draftAvatar;
+    else delete next.avatar;
+    if (!store.set('profile', next)) {
+      profileFeedback.textContent = '资料保存失败，请检查浏览器存储权限。';
+      return;
+    }
+    profile = next;
+    profileName.value = profile.name;
+    profileTagline.value = profile.tagline;
+    $('#menu-profile-name').textContent = profile.name;
+    menuAvatar.src = draftAvatar || defaultAvatar;
+    showSuccess(profileFeedback, '资料已保存。');
   });
 
   /* ================= 生活日历 ================= */
@@ -797,6 +821,14 @@
 
   window.PlannerRecords = {
     reply: function (command) {
+      if (command.type === 'accountHelp') return PlannerAssistant.respond(command);
+      if (command.type === 'addAccount') {
+        var currentAccounts = store.get('accounts', accounts);
+        return PlannerAssistant.respond(command, {
+          accounts: currentAccounts,
+          addAccount: function (entry) { return saveAccounts([entry].concat(currentAccounts)); }
+        });
+      }
       var now = new Date();
       var currentTodos = store.get('todos', todos);
       return PlannerAssistant.respond(command, {
@@ -846,20 +878,20 @@
     { name: '战略管理', teacher: '余琨岳', day: 5, periods: [8, 9], weeks: weekRange(10, 12), room: 'A-208', color: 'green' }
   ];
 
-  function readCourses() {
+  function readSchedule() {
     var importedSchedule = store.get('importedSchedule', null);
     if (importedSchedule && importedSchedule.version === 1 && Array.isArray(importedSchedule.courses) && importedSchedule.courses.length) {
-      return importedSchedule.courses;
+      return importedSchedule;
     }
-    return defaultCourses;
+    return { version: 1, courses: defaultCourses };
   }
-  var COURSES = readCourses();
+  var scheduleData = readSchedule();
   var WEEK_MIN, WEEK_MAX;
   function updateScheduleBounds() {
     var currentWeek = Math.min(60, Math.max(1, ScheduleDate.getCurrent(new Date()).week));
     WEEK_MIN = currentWeek;
     WEEK_MAX = currentWeek;
-    COURSES.forEach(function (course) {
+    scheduleData.courses.forEach(function (course) {
       course.weeks.forEach(function (week) {
         WEEK_MIN = Math.min(WEEK_MIN, week);
         WEEK_MAX = Math.max(WEEK_MAX, week);
@@ -900,7 +932,7 @@
       if (isToday) heading.setAttribute('aria-current', 'date');
       else heading.removeAttribute('aria-current');
     });
-    var weekCourses = scheduleOutsideTerm ? [] : COURSES.filter(function (course) {
+    var weekCourses = scheduleOutsideTerm ? [] : scheduleData.courses.filter(function (course) {
       return course.weeks.includes(scheduleWeek);
     });
     $('#schedule-empty').hidden = weekCourses.length > 0;
@@ -921,7 +953,7 @@
       timeSlot.scope = 'row';
       timeSlot.textContent = '第' + period + '节';
       var time = el('small');
-      time.textContent = PERIODS[period];
+      time.textContent = scheduleData.periodTimes?.[period] || PERIODS[period];
       timeSlot.appendChild(time);
       row.appendChild(timeSlot);
 
@@ -940,12 +972,18 @@
           }
           spanEnds[dayIndex] = end;
           if (end > periodIndex + 1) cell.rowSpan = end - periodIndex;
+          if (courses.length === 1) cell.classList.add('schedule-course-cell', 'course-' + courses[0].color);
 
           courses.forEach(function (course) {
             var block = el('div', 'course-item course-' + course.color);
             var name = el('strong', 'course-name');
             name.textContent = course.name;
             block.appendChild(name);
+            if (course.time) {
+              var courseTime = el('small', 'course-time');
+              courseTime.textContent = course.time;
+              block.appendChild(courseTime);
+            }
             var room = scheduleWeek === 10 && course.roomWeek10 ? course.roomWeek10 : course.room;
             var details = [room, course.teacher].filter(Boolean).join(' · ');
             if (details) {
@@ -980,10 +1018,12 @@
     }
   });
   SchedulePhotoImport.init({
-    getCourses: function () { return COURSES; },
-    save: function (courses) {
-      localStorage.setItem('importedSchedule', JSON.stringify({ version: 1, courses: courses }));
-      COURSES = courses;
+    getSchedule: function () { return scheduleData; },
+    save: function (courses, periodTimes) {
+      var nextSchedule = { version: 1, courses: courses };
+      if (Object.keys(periodTimes).length) nextSchedule.periodTimes = periodTimes;
+      localStorage.setItem('importedSchedule', JSON.stringify(nextSchedule));
+      scheduleData = nextSchedule;
       showSuccess($('#schedule-feedback'), '课表已更新，共 ' + courses.length + ' 条课程。');
       $('#schedule-feedback').hidden = false;
       showTodaySchedule();
@@ -1183,6 +1223,13 @@
     tickTotp();
   }
 
+  function saveAccounts(next) {
+    if (!store.set('accounts', next)) return false;
+    accounts = next;
+    renderAccounts();
+    return true;
+  }
+
   $('#account-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var site = $('#account-site').value.trim();
@@ -1199,11 +1246,9 @@
     var isEditing = editingAccountIndex >= 0;
     var next = isEditing ? accounts.slice() : [entry].concat(accounts);
     if (isEditing) next[editingAccountIndex] = entry;
-    if (!store.set('accounts', next)) { $('#account-form-feedback').textContent = '保存失败，请检查浏览器本地存储权限后重试。'; return; }
-    accounts = next;
+    if (!saveAccounts(next)) { $('#account-form-feedback').textContent = '保存失败，请检查浏览器本地存储权限后重试。'; return; }
     editingAccountIndex = -1;
     e.target.reset();
-    renderAccounts();
     $('#account-dialog').close();
     showSuccess($('#account-feedback'), isEditing ? '账号已修改。' : '账号已添加。');
   });
@@ -1268,7 +1313,7 @@
       return {
         profile: profile, links: links, todos: todos, scheduleWeek: scheduleWeek,
         accounts: accounts, birthdays: birthdays, personalEvents: personalEvents,
-        importedSchedule: { version: 1, courses: COURSES },
+        importedSchedule: scheduleData,
         library: store.get('library', []), memory: store.get('memory', ''),
         chatHistory: chatHistory, theme: theme
       };
@@ -1282,7 +1327,6 @@
   });
   MobileSwipes.init();
   FixedViewport.init();
-  renderProfile();
   renderCalendar();
   renderToday(calendarNow);
   renderLinks();

@@ -7,11 +7,31 @@
       var dialog = $('#schedule-dialog');
       var photo = $('#schedule-photo');
       var status = $('#schedule-import-status');
+      var periodEditor = $('#schedule-period-editor');
+      var periodFields = $('#schedule-period-times');
       var rows = [];
       var imageUrl = '';
       var run = 0;
       var busy = false;
       var recognitionController = null;
+
+      Object.keys(ScheduleDate.periodTimes).forEach(function (period) {
+        var label = document.createElement('label');
+        label.textContent = '第' + period + '节';
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.dataset.period = period;
+        input.placeholder = ScheduleDate.periodTimes[period];
+        label.appendChild(input);
+        periodFields.appendChild(label);
+      });
+
+      function renderPeriodTimes(times) {
+        periodFields.querySelectorAll('input').forEach(function (field) {
+          field.value = times[field.dataset.period] || '';
+        });
+        periodEditor.open = Object.keys(times).length > 0;
+      }
 
       function setBusy(value) {
         busy = value;
@@ -61,7 +81,8 @@
           [
             ['name', '课程名称', '如：高等数学'], ['day', '星期'],
             ['periodsText', '节次', '如：1-2'], ['weeksText', '周次', '如：1-16 或 1-16单周'],
-            ['room', '教室（选填）', '如：A-210'], ['teacher', '老师（选填）', '']
+            ['room', '教室（选填）', '如：A-210'], ['teacher', '老师（选填）', ''],
+            ['time', '上课时间（选填）', '如：08:30–10:15']
           ].forEach(function (spec) {
             var label = document.createElement('label');
             label.textContent = spec[1];
@@ -92,7 +113,9 @@
         $('#schedule-image-details').open = false;
         status.textContent = '';
         rows = [];
-        if (edit) options.getCourses().forEach(function (course) {
+        var schedule = edit ? options.getSchedule() : { courses: [] };
+        renderPeriodTimes(schedule.periodTimes || {});
+        schedule.courses.forEach(function (course) {
           var groups = [{ weeks: course.weeks, room: course.room }];
           if (course.roomWeek10 && course.weeks.indexOf(10) !== -1) {
             groups = [{ weeks: [10], room: course.roomWeek10 }, {
@@ -102,7 +125,7 @@
           groups.filter(function (group) { return group.weeks.length; }).forEach(function (group) {
             rows.push({ name: course.name, teacher: course.teacher, day: course.day,
               periodsText: ScheduleImport.formatRanges(course.periods),
-              weeksText: ScheduleImport.formatRanges(group.weeks), room: group.room });
+              weeksText: ScheduleImport.formatRanges(group.weeks), room: group.room, time: course.time });
           });
         });
         $('#schedule-dialog-title').textContent = edit ? '修改课表' : '识别课表图片';
@@ -165,7 +188,9 @@
             }
           });
           if (run !== currentRun) return;
-          rows = ScheduleImport.parseOcr(data);
+          var result = ScheduleImport.parseScreenshot(data);
+          rows = result.rows;
+          renderPeriodTimes(result.periodTimes);
           $('#schedule-review').hidden = false;
           renderRows();
           status.textContent = rows.length ? '已整理出 ' + rows.length + ' 条课程，请核对后保存。' : '未能整理出课程，请换一张清晰截图，或对照原图添加课程。';
@@ -185,9 +210,15 @@
         event.preventDefault();
         if (busy) return;
         var checked = ScheduleImport.validateRows(readRows());
-        if (checked.errors.length) { status.textContent = checked.errors.join('\n'); return; }
+        var timeValues = {};
+        periodFields.querySelectorAll('input').forEach(function (field) {
+          timeValues[field.dataset.period] = field.value;
+        });
+        var checkedTimes = ScheduleImport.validatePeriodTimes(timeValues);
+        var errors = checked.errors.concat(checkedTimes.errors);
+        if (errors.length) { status.textContent = errors.join('\n'); return; }
         if (!confirm('确认用这 ' + checked.courses.length + ' 条课程替换当前课表？')) return;
-        try { options.save(checked.courses); dialog.close(); }
+        try { options.save(checked.courses, checkedTimes.periodTimes); dialog.close(); }
         catch (error) { status.textContent = '保存失败，请检查浏览器本地存储权限后重试；原课表未修改。'; }
       });
     }

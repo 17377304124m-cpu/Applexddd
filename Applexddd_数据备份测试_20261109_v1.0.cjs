@@ -23,6 +23,18 @@ function data() {
   return { ...legacyData(), library: [], memory: '', chatHistory: [], theme: 'light' };
 }
 
+test('本机头像随个人资料导出并恢复，旧资料兼容且备份拒绝外链头像', () => {
+  const source = data();
+  source.profile.avatar = 'data:image/jpeg;base64,/9j/2Q==';
+  const parsed = api().parse(JSON.stringify(api().create(source, exportedAt)));
+  const storage = memoryStorage();
+  api().restore(storage, parsed);
+  assert.deepEqual(JSON.parse(storage.getItem('profile')), source.profile);
+  assert.equal(api().create(data(), exportedAt).data.profile.avatar, undefined);
+  source.profile.avatar = 'https://example.org/avatar.jpg';
+  assert.throws(() => api().create(source, exportedAt), /头像/);
+});
+
 test('待办完成时间随备份往返和恢复保留，旧待办仍兼容', () => {
   const source = data();
   source.todos[0].completedAt = '2026-11-01T02:00:00.000Z';
@@ -220,6 +232,21 @@ test('课表星期节次周次及数组顺序无效时拒绝，保留合法离�
     assert.throws(() => api().create(source, exportedAt), /课表/);
   }
   const source = data(); source.importedSchedule.courses = [];
+  assert.throws(() => api().create(source, exportedAt), /课表/);
+});
+
+test('课表逐节作息和课程起止时间随备份及恢复保留', () => {
+  const source = data();
+  source.importedSchedule.periodTimes = {1:'08:30–09:10', 3:'10:20–11:00'};
+  source.importedSchedule.courses[0].time = '10:20–11:00';
+  const parsed = api().parse(JSON.stringify(api().create(source, exportedAt)));
+  const storage = memoryStorage();
+  api().restore(storage, parsed);
+  assert.deepEqual(JSON.parse(storage.getItem('importedSchedule')), source.importedSchedule);
+  source.importedSchedule.periodTimes[13] = '10:20–11:00';
+  assert.throws(() => api().create(source, exportedAt), /课表作息时间/);
+  delete source.importedSchedule.periodTimes[13];
+  source.importedSchedule.courses[0].time = '10:20–10:00';
   assert.throws(() => api().create(source, exportedAt), /课表/);
 });
 

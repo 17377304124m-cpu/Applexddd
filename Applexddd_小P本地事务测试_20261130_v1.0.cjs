@@ -5,7 +5,7 @@ const planner = require('./Applexddd_小P本地事务_20261130_v1.0.js');
 const today = '2026-11-30';
 
 function setup(data = {}) {
-  const state = { todos: [], events: [], birthdays: [], ...data };
+  const state = { todos: [], events: [], birthdays: [], accounts: [], ...data };
   let pendingBirthday;
   return {
     state,
@@ -16,11 +16,48 @@ function setup(data = {}) {
         addEvent(event) { state.events.push(event); return true; },
         addTodo(text) { state.todos.push({ text, done: false }); return true; },
         completeTodo(index) { state.todos[index].done = true; return true; },
-        addBirthday(birthday) { state.birthdays.push(birthday); return true; }
+        addBirthday(birthday) { state.birthdays.push(birthday); return true; },
+        addAccount(account) { state.accounts.push(account); return true; }
       }, today);
     }
   };
 }
+
+test('明确的账号录入指令保留账号内空格和密码原始字符，不在结果里回显', () => {
+  const { state, turn } = setup();
+  const privateValue = ' Ａ b!?,；＝ ';
+  const user = 'test user';
+  const reply = turn(`帮我记一下测试站的账号是 ${user}，密码是「${privateValue}」`);
+  assert.match(reply, /已添加账号/);
+  assert.equal(reply.includes(user) || reply.includes(privateValue), false);
+  assert.deepEqual(state.accounts, [{ site: '测试站', user, pass: privateValue }]);
+  assert.match(turn('新增账号：名称：另一个测试站；账号：another；密码：fake value?!'), /已添加账号/);
+  assert.equal(state.accounts[1].pass, 'fake value?!');
+});
+
+test('同名不同账号可以新增，同名同账号提示存在且不会覆盖', () => {
+  const { state, turn } = setup({ accounts: [{ site: '测试站', user: 'existing', pass: 'original' }] });
+  assert.match(turn('添加账号：名称：测试站；账号：existing；密码：replacement'), /已存在/);
+  assert.equal(state.accounts[0].pass, 'original');
+  assert.match(turn('添加账号：名称：测试站；账号：other；密码：synthetic'), /已添加账号/);
+  assert.equal(state.accounts.length, 2);
+});
+
+test('账号资料不完整、非明确新增或超长均作为私密请求处理', () => {
+  for (const text of [
+    '帮我新增账号：名称：测试站，账号：synthetic',
+    '密码是 synthetic',
+    '先别添加账号，账号：synthetic，密码：synthetic',
+    '如何添加账号，名称：测试站，账号：synthetic，密码：synthetic',
+    `新增账号：名称：测试站；账号：synthetic；密码：${'x'.repeat(61)}`
+  ]) {
+    assert.equal(planner.parse(text)?.type, 'accountHelp');
+  }
+  assert.equal(planner.parse('bare follow up', undefined, true)?.type, 'accountHelp');
+  assert.equal(planner.parse('取消录入账号', undefined, true)?.cancel, true);
+  assert.equal(planner.parse('怎么重置密码？'), null);
+  assert.equal(planner.parse('加个待办：改密码')?.type, 'addTodo');
+});
 
 test('自然句写入次日日程并保留时间，重复发送不重复写入', () => {
   const { state, turn } = setup();

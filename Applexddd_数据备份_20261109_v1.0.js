@@ -1,6 +1,8 @@
 (function (root) {
   'use strict';
 
+  var scheduleDate = typeof module === 'object' && module.exports
+    ? require('./Applexddd_课表日期_20261119_v1.0.js') : root.ScheduleDate;
   var legacyKeys = ['profile', 'links', 'todos', 'scheduleWeek', 'accounts', 'birthdays', 'personalEvents', 'importedSchedule'];
   var currentKeys = legacyKeys.concat(['library', 'memory', 'chatHistory', 'theme']);
   var ledgerKeys = currentKeys.concat('ledger');
@@ -77,6 +79,7 @@
       Object.keys(data).every(function (key) { return keys.indexOf(key) !== -1; }), '备份数据');
     check(object(data.profile) && text(data.profile.name, true) && text(data.profile.tagline) &&
       (data.profile.bio === undefined || text(data.profile.bio)), '个人资料');
+    check(data.profile.avatar === undefined || isProfileAvatar(data.profile.avatar), '个人头像');
     items(data.links, '链接', function (link) {
       check(text(link.title, true) && validUrl(link.url), '链接网址');
     });
@@ -105,21 +108,34 @@
     if (data.importedSchedule !== null) {
       var schedule = data.importedSchedule;
       check(object(schedule) && schedule.version === 1 && Array.isArray(schedule.courses) && schedule.courses.length > 0, '课表');
+      if (schedule.periodTimes !== undefined) {
+        check(object(schedule.periodTimes) && Object.keys(schedule.periodTimes).every(function (period) {
+          return Object.prototype.hasOwnProperty.call(scheduleDate.periodTimes, period) && validScheduleTime(schedule.periodTimes[period]);
+        }), '课表作息时间');
+      }
       items(schedule.courses, '课表', function (course) {
         check(text(course.name, true) && text(course.teacher) && text(course.room) && integer(course.day, 1, 7) &&
           orderedNumbers(course.periods, 12) && orderedNumbers(course.weeks, 60) &&
           ['green', 'orange', 'red', 'teal'].indexOf(course.color) !== -1 &&
-          (course.roomWeek10 === undefined || text(course.roomWeek10)), '课表');
+          (course.roomWeek10 === undefined || text(course.roomWeek10)) &&
+          (course.time === undefined || validScheduleTime(course.time)), '课表');
       });
     }
   }
 
-  function isChatThumbnail(value) {
+  function validScheduleTime(value) {
+    return typeof value === 'string' && scheduleDate.normalizeTimeRange(value) === value;
+  }
+
+  function validLocalJpeg(value, maximumLength) {
     var prefix = 'data:image/jpeg;base64,';
-    if (typeof value !== 'string' || value.length > 90000 || !value.startsWith(prefix + '/9j/')) return false;
+    if (typeof value !== 'string' || value.length > maximumLength || !value.startsWith(prefix + '/9j/')) return false;
     var encoded = value.slice(prefix.length);
     return encoded.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(encoded);
   }
+
+  function isChatThumbnail(value) { return validLocalJpeg(value, 90000); }
+  function isProfileAvatar(value) { return validLocalJpeg(value, 180000); }
 
   function validateCurrentData(data) {
     items(data.library, '资料库', function (entry) {
@@ -160,19 +176,18 @@
 
   function currentSnapshot(data) {
     return {
-      profile: pick(data.profile, ['name', 'tagline', 'bio']),
+      profile: pick(data.profile, ['name', 'tagline', 'bio', 'avatar']),
       links: data.links.map(function (entry) { return pick(entry, ['title', 'url']); }),
       todos: data.todos.map(function (entry) { return pick(entry, ['text', 'done', 'completedAt']); }),
       scheduleWeek: data.scheduleWeek,
       accounts: data.accounts.map(function (entry) { return pick(entry, ['site', 'user', 'pass', 'secret']); }),
       birthdays: data.birthdays.map(function (entry) { return pick(entry, ['id', 'name', 'month', 'day', 'leap', 'note']); }),
       personalEvents: data.personalEvents.map(function (entry) { return pick(entry, ['id', 'title', 'date', 'note']); }),
-      importedSchedule: data.importedSchedule && {
-        version: 1,
+      importedSchedule: data.importedSchedule && Object.assign(pick(data.importedSchedule, ['version', 'periodTimes']), {
         courses: data.importedSchedule.courses.map(function (course) {
-          return pick(course, ['name', 'teacher', 'day', 'periods', 'weeks', 'room', 'color', 'roomWeek10']);
+          return pick(course, ['name', 'teacher', 'day', 'periods', 'weeks', 'room', 'color', 'roomWeek10', 'time']);
         })
-      },
+      }),
       library: data.library.map(function (entry) { return pick(entry, ['id', 'title', 'note', 'url']); }),
       memory: data.memory,
       chatHistory: data.chatHistory.map(function (entry) {
@@ -265,7 +280,7 @@
     }
   }
 
-  var api = { create: create, parse: parse, restore: restore, isLibraryUrl: isLibraryUrl, isLinkUrl: validUrl, isChatThumbnail: isChatThumbnail };
+  var api = { create: create, parse: parse, restore: restore, isLibraryUrl: isLibraryUrl, isLinkUrl: validUrl, isChatThumbnail: isChatThumbnail, isProfileAvatar: isProfileAvatar };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DataBackup = api;
 })(typeof window === 'object' ? window : globalThis);
