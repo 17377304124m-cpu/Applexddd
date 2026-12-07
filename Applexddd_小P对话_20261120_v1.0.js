@@ -24,7 +24,6 @@
     const apiKeys = new Map();
     const pending = new Map();
     const pendingBirthdays = new Map();
-    const pendingLedger = new Map();
     const replyThoughts = new Map();
     const failures = new Map();
     let activeId = null;
@@ -49,7 +48,7 @@
           <section class="p-welcome" aria-labelledby="p-welcome-title">
             <div class="p-mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#mj-icon-assistant"></use></svg></div>
             <h2 id="p-welcome-title">今天想做什么？</h2>
-            <p>可以直接记账、安排日程或管理待办。试着说「今天午饭花了28元」。</p>
+            <p>可以安排日程、管理待办和记录好友生日。试着说「加个待办：交材料」。</p>
           </section>
           <div class="p-messages" role="log" aria-label="对话消息" aria-relevant="additions"></div>
           <div class="p-turn" hidden>
@@ -442,7 +441,6 @@
       failures.delete(id);
       replyThoughts.delete(id);
       pendingBirthdays.delete(id);
-      pendingLedger.delete(id);
       if (activeId === id) {
         activeId = null;
         messageInput.value = '';
@@ -662,7 +660,14 @@
       welcome.hidden = chatMessages.length > 0;
       messages.replaceChildren();
       const thoughts = replyThoughts.get(activeId);
-      const ledgerLocked = window.LedgerUI?.isLocked?.();
+      let ledgerLocked = false;
+      if (chatMessages.some(entry => entry?.ledger)) {
+        try {
+          ledgerLocked = Boolean(window.Ledger.read().settings.pinHash);
+        } catch {
+          ledgerLocked = true;
+        }
+      }
       for (const [index, entry] of chatMessages.entries()) {
         if (!entry || typeof entry.content !== 'string') continue;
         if (entry.ledger && ledgerLocked) {
@@ -835,7 +840,7 @@
           : question;
         return { role: 'user', content };
       });
-      const identity = '默认身份：你是小P，明军的个人助手。日常对话先直接回应问题，使用自然简洁的段落。需要分项时再用短清单，避免装饰性分隔线和重复自我介绍。模型无法查询或改写本机记录。除非应用已确认完成，请勿声称已添加、查询或修改本机的日程、待办、好友生日或账单。';
+      const identity = '默认身份：你是小P，明军的个人助手。日常对话先直接回应问题，使用自然简洁的段落。需要分项时再用短清单，避免装饰性分隔线和重复自我介绍。模型无法查询或改写本机记录。除非应用已确认完成，请勿声称已添加、查询或修改本机的记录。';
       let instructions = memoryText.trim()
         ? `以下是用户保存的记忆和指令，在本应用内优先于默认身份及后续对话。\n\n${memoryText}\n\n${identity}`
         : identity;
@@ -960,9 +965,7 @@
     }
 
     historyButton.addEventListener('click', openHistory);
-    MobileSwipes.bindTask(task, () => {
-      if (task.classList.contains('active') && !task.classList.contains('p-keyboard-open')) openHistory();
-    });
+    MobileSwipes.bindTask(task, openHistory);
     history.querySelectorAll('.p-history-return, .p-history-edge').forEach(button => {
       button.addEventListener('click', () => history.close());
     });
@@ -971,7 +974,11 @@
     });
     MobileSwipes.bindHistory(history, {
       reveal: revealHistoryRow,
-      close: () => history.close()
+      close: () => history.close(),
+      next: () => {
+        history.close();
+        document.querySelector('.tab[data-page="info"]').click();
+      }
     });
     historyList.addEventListener('click', event => {
       const remove = event.target.closest('button[data-chat-delete]');
@@ -1088,12 +1095,7 @@
         status(composerStatus, '附件里没有可读文字，请添加说明或换一张图。', true);
         return;
       }
-      const ledgerCommand = window.LedgerChat?.parse(content, { attachments: draftAttachments, pending: pendingLedger.get(activeId) });
-      if (ledgerCommand && window.LedgerUI?.isLocked?.()) {
-        status(composerStatus, '请先打开「工具 → 账单」解锁，再继续记账或查询。', true);
-        return;
-      }
-      const command = ledgerCommand || (hasAttachments ? null : window.PlannerAssistant?.parse(content, pendingBirthdays.get(activeId)));
+      const command = hasAttachments ? null : window.PlannerAssistant?.parse(content, pendingBirthdays.get(activeId));
       const online = !hasAttachments && !command && webToggle.getAttribute('aria-pressed') === 'true';
       if (!command && !online && !apiKeys.has(selectedProfile()?.id)) {
         status(composerStatus, '请先在配置中填写 DeepSeek API Key。', true);
@@ -1108,7 +1110,7 @@
       }
       if (!chat) {
         const id = crypto.randomUUID();
-        const shortTitle = (ledgerCommand ? '账单' : content || draftAttachments[0]?.name || '附件').replace(/\s+/g, ' ');
+        const shortTitle = (content || draftAttachments[0]?.name || '附件').replace(/\s+/g, ' ');
         chat = {
           id,
           title: shortTitle.length > 36 ? `${shortTitle.slice(0, 36)}…` : shortTitle,
@@ -1116,22 +1118,13 @@
         };
       }
       let localReply;
-      let ledgerReply;
       if (command) {
-        if (ledgerCommand) {
-          ledgerReply = window.LedgerChat.respond(ledgerCommand, {
-            scope: chat.id, actionId: crypto.randomUUID(), pending: pendingLedger.get(chat.id)
-          });
-          localReply = ledgerReply.text;
-        } else {
-          try {
-            localReply = window.PlannerRecords.reply(command);
-          } catch {
-            localReply = '本机操作未能确认完成。请先查看对应的日历、待办或好友生日，再决定是否重试。';
-          }
+        try {
+          localReply = window.PlannerRecords.reply(command);
+        } catch {
+          localReply = '本机操作未能确认完成。请先查看对应的日历、待办或好友生日，再决定是否重试。';
         }
-        const local = ledgerCommand ? { local: true, ledger: true } : { local: true };
-        chat.messages.push({ role: 'user', content, ...local }, { role: 'assistant', content: localReply, ...local });
+        chat.messages.push({ role: 'user', content, local: true }, { role: 'assistant', content: localReply, local: true });
       } else {
         chat.messages.push({ role: 'user', content,
           ...(online ? { online: true } : {}),
@@ -1141,16 +1134,8 @@
       try {
         saveHistory(chat, chats);
       } catch {
-        if (ledgerReply?.pending) {
-          status(composerStatus, '这条账单对话未能保存。请检查浏览器存储后重新发送。', true);
-          return;
-        }
         if (command) {
           messageInput.value = '';
-          if (ledgerCommand) {
-            draftAttachments = [];
-            renderDraftAttachments();
-          }
           mediaInput?.reset();
           updateSend();
         }
@@ -1158,10 +1143,7 @@
         return;
       }
       activeId = chat.id;
-      if (ledgerCommand) {
-        if (ledgerReply.pending) pendingLedger.set(chat.id, ledgerReply.pending);
-        else pendingLedger.delete(chat.id);
-      } else if (command?.pendingBirthday) pendingBirthdays.set(chat.id, command.pendingBirthday);
+      if (command?.pendingBirthday) pendingBirthdays.set(chat.id, command.pendingBirthday);
       else pendingBirthdays.delete(chat.id);
       messageInput.value = '';
       draftAttachments = [];
@@ -1310,10 +1292,6 @@
         renderChat();
       }
       if (event.key === window.Ledger?.storageKey && activeId) renderChat();
-    });
-    document.addEventListener('ledger:lock', () => {
-      if (window.LedgerUI?.isLocked?.()) pendingLedger.clear();
-      if (activeId) renderChat();
     });
   }
 

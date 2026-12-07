@@ -28,11 +28,47 @@
     return node;
   }
 
+  function showSuccess(status, message) {
+    var check = el('span', 'action-check');
+    check.innerHTML = svgIcon('check');
+    status.replaceChildren(check, document.createTextNode(message));
+  }
+
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (!event.isTrusted || !button || button.disabled || button.id === 'p-voice-hold') return;
+    if (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents) navigator.vibrate?.(12);
+    if (reducedMotion.matches) return;
+
+    var rect = button.getBoundingClientRect();
+    var x = event.detail ? event.clientX - rect.left : rect.width / 2;
+    var y = event.detail ? event.clientY - rect.top : rect.height / 2;
+    var diameter = 2 * Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y));
+    var ripple = el('span', 'action-ripple');
+    ripple.setAttribute('aria-hidden', 'true');
+    ripple.style.setProperty('--ripple-x', x + 'px');
+    ripple.style.setProperty('--ripple-y', y + 'px');
+    ripple.style.setProperty('--ripple-size', diameter + 'px');
+    window.requestAnimationFrame(function () {
+      if (!button.isConnected || !button.getClientRects().length) return;
+      if (getComputedStyle(button).position === 'static') button.classList.add('action-ripple-anchor');
+      button.querySelector(':scope > .action-ripple')?.remove();
+      button.appendChild(ripple);
+      window.setTimeout(function () {
+        ripple.remove();
+        if (!button.querySelector(':scope > .action-ripple')) button.classList.remove('action-ripple-anchor');
+      }, 420);
+    });
+  }, true);
+
   /* ================= 主导航 ================= */
   var tabs = document.querySelectorAll('.tabbar .tab');
+  var openedHomeTool = '';
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {
       var changingPage = !tab.classList.contains('active');
+      openedHomeTool = '';
       tabs.forEach(function (t) {
         t.classList.remove('active');
         t.removeAttribute('aria-current');
@@ -77,9 +113,88 @@
       var panel = back.closest('[data-subview]');
       var page = panel.closest('.menu-page');
       openSubview(page, '');
+      if (openedHomeTool === panel.dataset.subview) {
+        $('.tab[data-page="task"]').click();
+        $('[data-home-tool="' + panel.dataset.subview + '"]')?.focus({ preventScroll: true });
+        return;
+      }
       page.querySelector('[data-open-panel="' + panel.dataset.subview + '"]').focus({ preventScroll: true });
     }
   });
+
+  /* ================= 首页工具 ================= */
+  window.addEventListener('DOMContentLoaded', function () {
+    var header = $('#page-task .p-chat-header');
+    if (!header) return;
+    var directory = $('#tool-directory');
+    var manage = $('#manage-home-tools');
+    var status = $('#home-tool-feedback');
+    var shortcuts = el('div', 'home-tools');
+    shortcuts.setAttribute('role', 'group');
+    shortcuts.setAttribute('aria-label', '首页工具');
+    header.appendChild(shortcuts);
+
+    var tools = new Map();
+    var isManaging = false;
+    directory.querySelectorAll('[data-open-panel]').forEach(function (entry) {
+      var id = entry.dataset.openPanel;
+      var name = entry.querySelector('.menu-label strong').textContent;
+      var row = el('div', 'tool-directory-row');
+      var pin = el('button', 'icon-btn home-tool-pin');
+      pin.type = 'button';
+      pin.setAttribute('aria-label', '固定' + name + '到首页');
+      pin.hidden = true;
+      entry.before(row);
+      row.append(entry, pin);
+      tools.set(id, { name: name, pin: pin, icon: entry.querySelector('.menu-symbol').innerHTML });
+      pin.addEventListener('click', function () {
+        var wasPinned = pinned.includes(id);
+        var next = wasPinned ? pinned.filter(function (tool) { return tool !== id; }) : pinned.concat(id);
+        if (!store.set('homeTools', next)) {
+          status.textContent = '保存失败，请检查浏览器存储权限。';
+          return;
+        }
+        pinned = next;
+        renderPinnedTools();
+        showSuccess(status, wasPinned ? '已从首页移除' + name + '。' : '已将' + name + '添加到首页。');
+      });
+    });
+
+    var stored = store.get('homeTools', []);
+    var pinned = Array.isArray(stored) ? Array.from(new Set(stored.filter(function (id) { return tools.has(id); }))) : [];
+    function renderPinnedTools() {
+      tools.forEach(function (tool, id) {
+        var selected = pinned.includes(id);
+        tool.pin.setAttribute('aria-pressed', String(selected));
+        tool.pin.title = selected ? '从首页移除' + tool.name : '添加' + tool.name + '到首页';
+        tool.pin.innerHTML = svgIcon(selected ? 'check' : 'plus');
+      });
+      shortcuts.hidden = !pinned.length;
+      shortcuts.replaceChildren();
+      pinned.forEach(function (id) {
+        var tool = tools.get(id);
+        var shortcut = el('button', 'btn home-tool-shortcut');
+        shortcut.type = 'button';
+        shortcut.dataset.homeTool = id;
+        shortcut.innerHTML = tool.icon;
+        shortcut.append(document.createTextNode(tool.name));
+        shortcut.addEventListener('click', function () {
+          $('.tab[data-page="tools"]').click();
+          openSubview($('#page-tools'), id);
+          openedHomeTool = id;
+        });
+        shortcuts.appendChild(shortcut);
+      });
+    }
+
+    manage.addEventListener('click', function () {
+      isManaging = !isManaging;
+      manage.textContent = isManaging ? '完成' : '自定义首页';
+      status.textContent = isManaging ? '点击工具右侧的加号添加到首页，再点一次即可移除。' : '';
+      tools.forEach(function (tool) { tool.pin.hidden = !isManaging; });
+    });
+    renderPinnedTools();
+  }, { once: true });
 
   var theme = 'system';
   if (store.get('themeSystemDefaultApplied', false) === true) {
@@ -401,7 +516,6 @@
     var next = store.get('birthdays', birthdays).concat(added);
     if (!savePersonalRecords('birthdays', next)) return false;
     birthdays = next;
-    ReminderUI.sync();
     renderCalendar();
     return true;
   }
@@ -426,7 +540,6 @@
     if (!savePersonalRecords(key, next, calendarRecordFeedback)) return;
     if (isBirthday) {
       birthdays = next;
-      ReminderUI.sync();
     } else {
       personalEvents = next;
     }
@@ -461,7 +574,7 @@
     };
     if (!addBirthday(record)) return;
     event.target.reset();
-    lifeEntryFeedback.textContent = '已保存“' + name + '”的农历生日';
+    showSuccess(lifeEntryFeedback, '已保存“' + name + '”的农历生日');
   });
 
   $('#event-form').addEventListener('submit', function (event) {
@@ -472,7 +585,7 @@
     if (!addCalendarEvents([record])) return;
     event.target.reset();
     $('#event-date').value = record.date;
-    lifeEntryFeedback.textContent = '已保存“' + title + '”';
+    showSuccess(lifeEntryFeedback, '已保存“' + title + '”');
   });
 
   /* ================= 常用链接 ================= */
@@ -539,7 +652,7 @@
     e.target.reset();
     renderLinks();
     $('#link-dialog').close();
-    $('#info-feedback').textContent = '链接已添加。';
+    showSuccess($('#info-feedback'), '链接已添加。');
   });
 
   $('#link-add-open').addEventListener('click', function () {
@@ -557,7 +670,7 @@
       if (!store.set('links', next)) { $('#info-feedback').textContent = '排序保存失败，原顺序未修改。'; return false; }
       links = next;
       renderLinks();
-      $('#info-feedback').textContent = '链接顺序已更新。';
+      showSuccess($('#info-feedback'), '链接顺序已更新。');
       return true;
     }
   });
@@ -643,7 +756,9 @@
       check.setAttribute('aria-pressed', String(todo.done));
       check.innerHTML = svgIcon(todo.done ? 'done' : 'pending');
       check.addEventListener('click', function () {
-        saveTodos(TodoManager.toggle(todos, todos.indexOf(todo), new Date().toISOString()));
+        if (saveTodos(TodoManager.toggle(todos, todos.indexOf(todo), new Date().toISOString()))) {
+          showSuccess($('#todo-feedback'), todo.done ? '已标记为未完成。' : '待办已完成。');
+        }
       });
       var text = el('div', 'item-text');
       text.textContent = todo.text;
@@ -674,7 +789,10 @@
     e.preventDefault();
     var text = $('#todo-input').value.trim();
     if (!text) return;
-    if (saveTodos([{ text: text, done: false }].concat(todos))) e.target.reset();
+    if (saveTodos([{ text: text, done: false }].concat(todos))) {
+      e.target.reset();
+      showSuccess($('#todo-feedback'), '待办已添加。');
+    }
   });
 
   window.PlannerRecords = {
@@ -751,81 +869,98 @@
   updateScheduleBounds();
   var currentSchedule = ScheduleDate.getCurrent(new Date());
   var scheduleWeek = Math.min(60, Math.max(1, currentSchedule.week));
-  var scheduleDay = currentSchedule.day;
   var scheduleOutsideTerm = currentSchedule.week < 1 || currentSchedule.week > 60;
   var scheduleDateKey = new Date().toDateString();
 
   function showTodaySchedule() {
     var now = new Date();
-    var current = ScheduleDate.getCurrent(now);
-    scheduleWeek = Math.min(60, Math.max(1, current.week));
-    scheduleDay = current.day;
-    scheduleOutsideTerm = current.week < 1 || current.week > 60;
+    currentSchedule = ScheduleDate.getCurrent(now);
+    scheduleWeek = Math.min(60, Math.max(1, currentSchedule.week));
+    scheduleOutsideTerm = currentSchedule.week < 1 || currentSchedule.week > 60;
     scheduleDateKey = now.toDateString();
     updateScheduleBounds();
     renderSchedule();
-  }
-
-  function periodText(course) {
-    var groups = [];
-    course.periods.forEach(function (period) {
-      var previous = groups[groups.length - 1];
-      if (previous && period === previous[previous.length - 1] + 1) previous.push(period);
-      else groups.push([period]);
-    });
-    return groups.map(function (group) {
-      var first = group[0], last = group[group.length - 1];
-      var range = group.length > 1 ? '第' + first + '–' + last + '节' : '第' + first + '节';
-      return range + ' · ' + PERIODS[first].slice(0, 5) + '–' + PERIODS[last].slice(-5);
-    }).join('；');
-  }
-
-  function weeksText(weeks) {
-    return '第' + ScheduleImport.formatRanges(weeks) + '周';
+    var today = $('#schedule-table th[aria-current="date"]');
+    var scroll = $('#schedule-table-scroll');
+    if (today && scroll.clientWidth) {
+      scroll.scrollLeft += today.getBoundingClientRect().left - scroll.getBoundingClientRect().left
+        + (today.offsetWidth - scroll.clientWidth) / 2;
+    }
   }
 
   function renderSchedule() {
     $('#week-label').textContent = scheduleOutsideTerm ? '本学期外' : '第' + scheduleWeek + '周';
     $('#week-prev').disabled = scheduleOutsideTerm ? scheduleWeek === 1 : scheduleWeek <= WEEK_MIN;
     $('#week-next').disabled = scheduleOutsideTerm ? scheduleWeek === 60 : scheduleWeek >= WEEK_MAX;
-    document.querySelectorAll('.day-tabs .segment').forEach(function (seg) {
-      setSelectedTab(seg, parseInt(seg.dataset.day, 10) === scheduleDay);
+    var today = !scheduleOutsideTerm && scheduleWeek === currentSchedule.week ? currentSchedule.day : 0;
+    var headings = Array.from(document.querySelectorAll('#schedule-table thead th[data-day]'));
+    headings.forEach(function (heading) {
+      var isToday = Number(heading.dataset.day) === today;
+      heading.classList.toggle('schedule-col-today', isToday);
+      if (isToday) heading.setAttribute('aria-current', 'date');
+      else heading.removeAttribute('aria-current');
     });
-    $('#schedule-day-panel').setAttribute('aria-labelledby', 'schedule-day-' + scheduleDay);
-    var list = $('#schedule-list');
-    list.innerHTML = '';
-    var todays = COURSES.filter(function (c) {
-      return !scheduleOutsideTerm && c.day === scheduleDay && c.weeks.indexOf(scheduleWeek) !== -1;
-    }).sort(function (a, b) { return a.periods[0] - b.periods[0]; });
-    if (!todays.length) {
-      var emptyLi = el('li', 'schedule-empty');
-      emptyLi.textContent = '这一天没有课';
-      list.appendChild(emptyLi);
-      return;
-    }
-    todays.forEach(function (c) {
-      var li = el('li', 'item course-item course-' + c.color);
-      var wrap = el('div', 'item-text');
-      var name = el('div', 'course-name');
-      name.textContent = c.name;
-      var meta = el('div', 'item-meta');
-      meta.textContent = (c.teacher ? c.teacher + ' · ' : '') + weeksText(c.weeks);
-      var time = el('div', 'course-time');
-      time.textContent = periodText(c);
-      wrap.appendChild(name);
-      wrap.appendChild(time);
-      wrap.appendChild(meta);
-      var room = el('div', 'course-room');
-      room.textContent = (scheduleWeek === 10 && c.roomWeek10) ? c.roomWeek10 : c.room;
-      if (c.roomWeek10) {
-        var tag = el('div', 'course-tag');
-        tag.textContent = '教室有变';
-        room.appendChild(tag);
-      }
-      li.appendChild(wrap);
-      li.appendChild(room);
-      list.appendChild(li);
+    var weekCourses = scheduleOutsideTerm ? [] : COURSES.filter(function (course) {
+      return course.weeks.includes(scheduleWeek);
     });
+    $('#schedule-empty').hidden = weekCourses.length > 0;
+    var periods = Object.keys(PERIODS);
+    var slots = periods.map(function () { return headings.map(function () { return []; }); });
+    weekCourses.forEach(function (course) {
+      course.periods.forEach(function (period) {
+        slots[period - 1][course.day - 1].push(course);
+      });
+    });
+
+    var spanEnds = headings.map(function () { return 0; });
+    var body = document.createDocumentFragment();
+    slots.forEach(function (days, periodIndex) {
+      var period = periods[periodIndex];
+      var row = el('tr');
+      var timeSlot = el('th', 'schedule-period');
+      timeSlot.scope = 'row';
+      timeSlot.textContent = '第' + period + '节';
+      var time = el('small');
+      time.textContent = PERIODS[period];
+      timeSlot.appendChild(time);
+      row.appendChild(timeSlot);
+
+      days.forEach(function (courses, dayIndex) {
+        if (periodIndex < spanEnds[dayIndex]) return;
+        var cell = el('td');
+        cell.classList.toggle('schedule-col-today', dayIndex + 1 === today);
+        if (courses.length) {
+          var end = periodIndex + 1;
+          while (end < slots.length) {
+            var nextCourses = slots[end][dayIndex];
+            if (nextCourses.length !== courses.length || !courses.every(function (course, index) {
+              return nextCourses[index] === course;
+            })) break;
+            end++;
+          }
+          spanEnds[dayIndex] = end;
+          if (end > periodIndex + 1) cell.rowSpan = end - periodIndex;
+
+          courses.forEach(function (course) {
+            var block = el('div', 'course-item course-' + course.color);
+            var name = el('strong', 'course-name');
+            name.textContent = course.name;
+            block.appendChild(name);
+            var room = scheduleWeek === 10 && course.roomWeek10 ? course.roomWeek10 : course.room;
+            var details = [room, course.teacher].filter(Boolean).join(' · ');
+            if (details) {
+              var meta = el('small', 'course-details');
+              meta.textContent = details;
+              block.appendChild(meta);
+            }
+            cell.appendChild(block);
+          });
+        }
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    });
+    $('#schedule-table tbody').replaceChildren(body);
   }
 
   $('#week-prev').addEventListener('click', function () {
@@ -844,21 +979,12 @@
       renderSchedule();
     }
   });
-  document.querySelectorAll('.day-tabs .segment').forEach(function (seg) {
-    seg.addEventListener('click', function () {
-      scheduleDay = parseInt(seg.dataset.day, 10);
-      renderSchedule();
-    });
-  });
-
   SchedulePhotoImport.init({
     getCourses: function () { return COURSES; },
     save: function (courses) {
       localStorage.setItem('importedSchedule', JSON.stringify({ version: 1, courses: courses }));
       COURSES = courses;
-      ReminderUI.sync();
-      updateScheduleBounds();
-      $('#schedule-feedback').textContent = '课表已更新，共 ' + courses.length + ' 条课程。';
+      showSuccess($('#schedule-feedback'), '课表已更新，共 ' + courses.length + ' 条课程。');
       $('#schedule-feedback').hidden = false;
       showTodaySchedule();
     }
@@ -911,16 +1037,17 @@
   }
 
   function copyText(text, btn) {
+    var feedback = $(btn.closest('#tool-account') ? '#account-feedback' : '#info-feedback');
     function done() {
       btn.innerHTML = svgIcon('check');
       btn.classList.add('copied');
-      $('#info-feedback').textContent = btn.title.replace(/^复制/, '') + '已复制。';
+      showSuccess(feedback, btn.title.replace(/^复制/, '') + '已复制。');
       setTimeout(function () {
         btn.innerHTML = svgIcon('copy');
         btn.classList.remove('copied');
       }, 1200);
     }
-    function failed() { $('#info-feedback').textContent = '复制失败，请重试。'; }
+    function failed() { feedback.textContent = '复制失败，请重试。'; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text, done, failed); });
     } else {
@@ -1078,7 +1205,7 @@
     e.target.reset();
     renderAccounts();
     $('#account-dialog').close();
-    $('#info-feedback').textContent = isEditing ? '账号已修改。' : '账号已添加。';
+    showSuccess($('#account-feedback'), isEditing ? '账号已修改。' : '账号已添加。');
   });
 
   function openAccountDialog(index) {
@@ -1133,17 +1260,19 @@
   document.addEventListener('visibilitychange', refreshDateViews);
   BackupUI.init({
     getData: function () {
+      var chatHistory = store.get('chatHistory', []).flatMap(function (chat) {
+        var messages = chat.messages.filter(function (message) { return !message.ledger; });
+        if (messages.length === chat.messages.length) return [chat];
+        return messages.length ? [Object.assign({}, chat, { messages: messages })] : [];
+      });
       return {
         profile: profile, links: links, todos: todos, scheduleWeek: scheduleWeek,
         accounts: accounts, birthdays: birthdays, personalEvents: personalEvents,
         importedSchedule: { version: 1, courses: COURSES },
         library: store.get('library', []), memory: store.get('memory', ''),
-        chatHistory: store.get('chatHistory', []), theme: theme, ledger: Ledger.read(localStorage)
+        chatHistory: chatHistory, theme: theme
       };
     }
-  });
-  ReminderUI.init({
-    getData: function () { return { birthdays: store.get('birthdays', []), courses: readCourses() }; }
   });
   QuickEventCapture.init({
     save: function (events) {

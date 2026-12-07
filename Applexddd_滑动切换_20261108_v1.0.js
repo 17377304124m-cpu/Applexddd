@@ -3,6 +3,7 @@
 
   var boundScopes = new WeakSet();
   var controls = 'input, textarea, select, option, button, a, label, summary, [contenteditable], [role="slider"]';
+  var pageExclusions = 'dialog, pre, #calendar-grid, [role="tablist"], [data-swipe-ignore]';
 
   function getSwipeDirection(dx, dy, elapsed, minimum = 48) {
     if (elapsed > 900 || Math.abs(dx) < minimum || Math.abs(dx) < Math.abs(dy) * 1.6) return 0;
@@ -24,7 +25,7 @@
     scope.addEventListener('touchstart', function (event) {
       gesture = null;
       suppressClickUntil = 0;
-      if (event.touches.length !== 1 || hasSelection()) return;
+      if (event.touches.length !== 1 || hasSelection() || (options.enabled && !options.enabled())) return;
       var target = event.target;
       if (target.closest('[data-reordering="true"]') || (options.excluded && target.closest(options.excluded))) return;
       var touch = event.touches[0];
@@ -71,12 +72,17 @@
   function bindTask(scope, openHistory) {
     bindTouch(scope, function (direction) {
       if (direction > 0) openHistory();
-    }, { allowed: '#p-open-history', excluded: 'dialog, .p-message-form, .p-model-controls, pre', lockDistance: 8 });
+    }, {
+      allowed: '#p-open-history, .home-tools button',
+      excluded: pageExclusions + ', .p-message-form, .p-model-controls',
+      enabled: function () { return scope.classList.contains('active') && !scope.classList.contains('p-keyboard-open'); },
+      lockDistance: 8
+    });
   }
 
   function bindHistory(dialog, handlers) {
     if (!dialog || boundScopes.has(dialog)) return;
-    var historyControls = '.p-history-item, .p-history-edge, .p-history-return';
+    var historyControls = '.p-history-item, .p-history-edge, .p-history-return, .p-history-new';
     var gesture = null;
     var suppressClickUntil = 0;
 
@@ -84,15 +90,17 @@
       return target.closest('.p-history-edge') ? 24 : 48;
     }
 
-    function handleSwipe(direction, target) {
+    function handleSwipe(direction, target, isTouch) {
       if (direction < 0) handlers.close();
       else if (direction > 0) {
         var row = target.closest('.p-history-item')?.closest('.p-history-row');
         if (row) handlers.reveal(row, true);
+        else if (isTouch) handlers.next?.();
       }
     }
 
-    bindTouch(dialog, handleSwipe, { allowed: historyControls, edge: 8, lockDistance: 8, minimumDistance: distance });
+    bindTouch(dialog, function (direction, target) { handleSwipe(direction, target, true); },
+      { allowed: historyControls, edge: 8, lockDistance: 8, minimumDistance: distance });
 
     dialog.addEventListener('pointerdown', function (event) {
       if (event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return;
@@ -138,16 +146,25 @@
   }
 
   function init() {
-    var page = root.document.querySelector('#page-info');
-    bindTouch(page, function (direction) {
-      var buttons = Array.from(page.querySelectorAll('[data-tool]'));
-      var current = buttons.findIndex(function (button) { return button.classList.contains('active'); });
-      var next = buttons[current + direction];
-      if (next) next.click();
+    var tabs = Array.from(root.document.querySelectorAll('.tabbar .tab[data-page]'));
+    tabs.forEach(function (tab, index) {
+      if (tab.dataset.page === 'task') return;
+      var page = root.document.querySelector('#page-' + tab.dataset.page);
+      bindTouch(page, function (direction) {
+        var next = tabs[index + direction];
+        if (!next) return;
+        next.click();
+        if (next.dataset.page === 'task') root.document.querySelector('#p-open-history')?.click();
+      }, {
+        allowed: '[data-open-panel]',
+        excluded: pageExclusions,
+        enabled: function () { return page.classList.contains('active'); },
+        lockDistance: 8
+      });
     });
     bindTouch(root.document.querySelector('#calendar-grid'), function (direction) {
       root.document.querySelector(direction > 0 ? '#calendar-next' : '#calendar-prev').click();
-    }, { allowed: '.calendar-day' });
+    }, { allowed: '.calendar-day', lockDistance: 8 });
   }
 
   var api = { init: init, bindTask: bindTask, bindHistory: bindHistory, getSwipeDirection: getSwipeDirection };

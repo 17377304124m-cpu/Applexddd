@@ -14,10 +14,6 @@
 
     exportButton.addEventListener('click', function () {
       feedback.textContent = '';
-      if (root.LedgerUI?.isLocked()) {
-        feedback.textContent = '请先在「工具 → 账单」解锁，再导出完整备份。';
-        return;
-      }
       var url;
       var anchor;
       try {
@@ -100,7 +96,7 @@
         summary.appendChild(counts);
         var replaceHint = pending.version === 3
           ? '确认后将替换上方列出的本机数据。可先导出当前数据留存。'
-          : '这是旧版备份。确认后将替换上方列出的数据，保留本机账单。';
+          : '确认后将替换上方列出的数据，保留本机账单。';
         if (pending.version === 1) replaceHint = '这是第 1 版备份。确认后将替换上方列出的数据，保留本机账单、资料库、记忆、聊天记录和主题。';
         document.getElementById('backup-replace-hint').textContent = replaceHint;
         confirmButton.disabled = false;

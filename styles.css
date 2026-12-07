@@ -144,6 +144,16 @@ textarea { resize: vertical; }
 .menu-page { max-width: 790px; }
 .menu-page:has(:is([data-subview="account"], [data-subview="schedule"]):not([hidden])) { max-width: 1056px; }
 .menu-list { display: grid; gap: 9px; }
+.tool-directory-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tool-directory-row { display: flex; align-items: center; gap: 8px; }
+.tool-directory-row .menu-row { flex: 1; min-width: 0; }
+.home-tool-pin[aria-pressed="true"] { background: var(--accent-soft); color: var(--account-user); }
+.home-tool-feedback:empty { display: none; }
+.p-chat-header:has(.home-tools:not([hidden])) { row-gap: 6px; }
+.home-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.home-tool-shortcut { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 6px 9px; font-size: 13px; }
+.home-tool-shortcut svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.p-keyboard-open .home-tools { display: none; }
 .menu-row {
   width: 100%;
   min-height: 70px;
@@ -389,16 +399,12 @@ textarea { resize: vertical; }
 #account-list .list-empty { grid-column: 1 / -1; }
 
 /* ---------- 课表 ---------- */
-.schedule-actions { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 16px; }
-.schedule-actions .btn { padding: 8px 10px; font-size: 12px; }
-.day-tabs .segment { font-size: 14px; padding-left: 0; padding-right: 0; }
+.schedule-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.schedule-actions .btn { padding: 8px 12px; font-size: 14px; }
 .schedule-dialog { max-width: 640px; }
-.schedule-upload { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.schedule-upload input { min-width: 0; font-size: 13px; }
-.schedule-image-details { margin: 12px 0; }
+.schedule-image-details { margin: 0 0 12px; }
 .schedule-image-details summary { font-size: 13px; color: var(--muted); cursor: pointer; }
 .schedule-image-details img { display: block; max-width: 100%; max-height: 300px; object-fit: contain; margin: 10px auto; }
-#schedule-recognize, #schedule-cancel-recognition { margin-top: 12px; }
 #schedule-progress { width: 100%; accent-color: var(--accent); margin-top: 12px; }
 #schedule-import-status { white-space: pre-line; }
 .schedule-course-row { padding: 14px; margin: 12px 0; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -420,38 +426,57 @@ button:disabled { opacity: .45; cursor: default; }
 }
 .week-label { font-size: 19px; font-weight: 700; min-width: 72px; text-align: center; }
 
-.course-item { border-left: 4px solid var(--line); }
-.course-green { border-left-color: var(--accent); }
-.course-orange { border-left-color: var(--warm); }
-.course-red { border-left-color: var(--danger); }
-.course-teal { border-left-color: var(--course-teal); }
-.course-name { font-size: 18px; font-weight: 700; }
-.course-time { color: var(--ink); font-size: 16px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.course-item .item-meta { font-size: 14px; }
-.course-room {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 39%;
-  padding: 4px 9px;
+.schedule-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.schedule-table {
+  width: 100%;
+  min-width: 690px;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.schedule-table th + th, .schedule-table td { border-inline-start: 1px solid var(--line); }
+.schedule-table tbody th, .schedule-table td { border-block-start: 1px solid var(--line); }
+.schedule-table th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  width: 72px;
+  background: var(--surface-soft);
+}
+.schedule-table thead th { padding: 11px 5px; background: var(--surface-soft); }
+.schedule-table thead .schedule-col-today { background: var(--accent); color: var(--on-accent); }
+.schedule-table tbody .schedule-col-today { background: var(--bg); }
+.schedule-table tbody tr { height: 48px; }
+.schedule-table tbody th { padding: 4px; font-weight: 650; }
+.schedule-period small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.schedule-table td { padding: 4px; vertical-align: top; }
+.course-item {
+  --course-color: var(--focus-line);
+  padding: 6px;
+  border-inline-start: 3px solid var(--course-color);
   border-radius: 6px;
-  background: var(--accent-soft);
-  text-align: right;
+  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--course-color) 10%, var(--surface));
   overflow-wrap: anywhere;
-  color: var(--forest);
-  font-size: 17px;
-  font-weight: 700;
 }
-.course-room:empty { display: none; }
-.course-tag {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--course-teal);
-  margin-top: 4px;
-}
-.schedule-empty {
-  text-align: center;
-  color: var(--muted);
-  padding: 32px 0;
+.course-item + .course-item { margin-top: 4px; }
+.course-green { --course-color: var(--account-user); }
+.course-orange { --course-color: var(--warm); }
+.course-red { --course-color: var(--danger); }
+.course-teal { --course-color: var(--course-teal); }
+.course-name { display: block; font-size: 13px; line-height: 1.4; }
+.course-details { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.schedule-empty, .schedule-scroll-hint { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 13px; }
+.schedule-scroll-hint { display: none; text-align: right; }
+@media (max-width: 752px) {
+  .schedule-scroll-hint { display: block; }
 }
 
 /* ---------- 账号本 ---------- */
@@ -553,8 +578,42 @@ button:disabled { opacity: .45; cursor: default; }
 #capture-review-status { white-space: pre-line; }
 
 /* ---------- 轻量动效 ---------- */
-button { -webkit-tap-highlight-color: transparent; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
-button:active:not(:disabled) { transform: scale(.98); }
+button { -webkit-tap-highlight-color: transparent; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease, scale 100ms ease; }
+button:active:not(:disabled) { scale: .97; }
+.action-ripple-anchor { position: relative; }
+.action-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.action-ripple::before {
+  content: "";
+  position: absolute;
+  left: var(--ripple-x);
+  top: var(--ripple-y);
+  width: var(--ripple-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  animation: action-ripple 380ms ease-out both;
+}
+.action-check {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  color: var(--account-user);
+  background: var(--surface-soft);
+  border-radius: 50%;
+  animation: action-check 220ms ease-out both;
+}
+.action-check svg { width: 14px; height: 14px; stroke-width: 2.4; }
+@keyframes action-ripple {
+  from { transform: translate(-50%, -50%) scale(.12); opacity: .24; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@keyframes action-check {
+  from { transform: scale(.65); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
 .calendar-day { transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; }
 .life-dialog[open] { animation: dialog-enter 200ms ease-out; }
 .life-dialog[open]::backdrop { animation: backdrop-enter 200ms ease-out; }
@@ -580,6 +639,7 @@ button:active:not(:disabled) { transform: scale(.98); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  button:active:not(:disabled) { scale: none; }
 }
 @media (pointer: coarse) {
   input, textarea, select { font-size: 16px !important; }
@@ -601,8 +661,6 @@ button:active:not(:disabled) { transform: scale(.98); }
 @media (max-width: 400px) {
   .menu-row { padding-inline: 11px; gap: 10px; }
   .calendar-weekdays, .calendar-grid { gap: 2px; }
-  .day-tabs { gap: 1px; padding: 2px; }
-  .day-tabs .segment { font-size: 13px; }
   .backup-actions .btn { padding-inline: 8px; }
   .capture-fields { grid-template-columns: minmax(0, 1fr); }
 }

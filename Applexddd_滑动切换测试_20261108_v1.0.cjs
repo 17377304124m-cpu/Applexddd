@@ -30,7 +30,18 @@ test('长按后移动保留文本操作，不切换分类', () => {
   assert.equal(gestures.getSwipeDirection(100, 3, 1100), 0);
 });
 
-function createHistoryGesture() {
+function dispatchGesture(scope, type, target, clientX, clientY, options = {}) {
+  const event = new Event(type, { cancelable: true });
+  const touch = { identifier: 1, clientX, clientY };
+  const ending = type === 'touchend' || type === 'touchcancel';
+  Object.assign(event, { pointerId: 1, pointerType: 'touch', clientX, clientY, isPrimary: true, button: 0, buttons: 1, detail: 1,
+    touches: ending ? [] : [touch], changedTouches: [touch], ...options });
+  Object.defineProperties(event, { target: { value: target }, isTrusted: { value: true } });
+  scope.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+function createHistoryGesture(withNext = false) {
   assert.equal(typeof gestures.bindHistory, 'function');
   const dialog = new EventTarget();
   dialog.setPointerCapture = () => {};
@@ -44,18 +55,12 @@ function createHistoryGesture() {
   const actions = [];
   window.MobileSwipes.bindHistory(dialog, {
     reveal: (swipedRow, open) => actions.push([swipedRow, open]),
-    close: () => actions.push('close')
+    close: () => actions.push('close'),
+    ...(withNext ? { next: () => actions.push('next') } : {})
   });
 
   function dispatch(type, target, clientX, clientY, options = {}) {
-    const event = new Event(type, { cancelable: true });
-    const touch = { identifier: 1, clientX, clientY };
-    const ending = type === 'touchend' || type === 'touchcancel';
-    Object.assign(event, { pointerId: 1, pointerType: 'touch', clientX, clientY, isPrimary: true, button: 0, buttons: 1, detail: 1,
-      touches: ending ? [] : [touch], changedTouches: [touch], ...options });
-    Object.defineProperties(event, { target: { value: target }, isTrusted: { value: true } });
-    dialog.dispatchEvent(event);
-    return event.defaultPrevented;
+    return dispatchGesture(dialog, type, target, clientX, clientY, options);
   }
 
   return { row, item, backdrop, edge, actions, dispatch };
@@ -130,4 +135,64 @@ test('桌面鼠标拖动仍可关闭历史并避免误触打开会话', () => {
   dispatch('pointerup', item, 152, 32, mouse);
   assert.deepEqual(actions, ['close']);
   assert.equal(dispatch('click', item, 152, 32), true);
+});
+
+test('历史空白区域左划进入信息，左划历史记录仍展开删除', () => {
+  const { row, item, backdrop, actions, dispatch } = createHistoryGesture(true);
+  dispatch('touchstart', item, 140, 30);
+  dispatch('touchend', item, 50, 30);
+  dispatch('touchstart', backdrop, 140, 30);
+  dispatch('touchend', backdrop, 50, 30);
+  assert.deepEqual(actions, [[row, true], 'next']);
+});
+
+test('在底栏顺序中横滑，信息右滑打开任务的对话历史，排除内层手势和表单', () => {
+  const pages = ['task', 'info', 'tools', 'personal'];
+  const routes = [];
+  let active = 'info';
+  const scopes = Object.fromEntries(pages.map(page => {
+    const scope = new EventTarget();
+    scope.classList = { contains: name => name === 'active' && active === page };
+    return [page, scope];
+  }));
+  const controls = {
+    '#calendar-grid': new EventTarget(),
+    '#calendar-next': { click: () => routes.push('month-next') },
+    '#calendar-prev': { click: () => routes.push('month-prev') },
+    '#p-open-history': { click: () => routes.push('history') }
+  };
+  const buttons = pages.map(page => ({
+    dataset: { page },
+    click: () => { active = page; routes.push(page); }
+  }));
+  const window = {
+    innerWidth: 390,
+    getSelection: () => ({ isCollapsed: true }),
+    document: {
+      querySelector: selector => scopes[selector.slice(6)] || controls[selector],
+      querySelectorAll: () => buttons
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window });
+  window.MobileSwipes.init();
+
+  function swipe(scope, direction, matches = []) {
+    const target = { closest: selector => selector.split(/,\s*/u).some(part => matches.includes(part)) ? target : null };
+    dispatchGesture(scope, 'touchstart', target, 180, 30);
+    dispatchGesture(scope, 'touchmove', target, 180 + direction * 40, 32);
+    dispatchGesture(scope, 'touchend', target, 180 + direction * 100, 35);
+  }
+
+  swipe(scopes.info, -1, ['#calendar-grid']);
+  swipe(controls['#calendar-grid'], -1, ['#calendar-grid', '.calendar-day', 'button']);
+  swipe(scopes.info, -1);
+  swipe(scopes.tools, -1, ['[data-swipe-ignore]']);
+  swipe(scopes.tools, 1, ['textarea']);
+  swipe(scopes.tools, -1, ['dialog']);
+  swipe(scopes.tools, -1, ['[data-open-panel]', 'button']);
+  swipe(scopes.personal, -1);
+  swipe(scopes.personal, 1);
+  swipe(scopes.tools, 1);
+  swipe(scopes.info, 1);
+  assert.deepEqual(routes, ['month-next', 'tools', 'personal', 'tools', 'info', 'task', 'history']);
 });

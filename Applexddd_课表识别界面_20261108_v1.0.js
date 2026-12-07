@@ -5,9 +5,9 @@
     init: function (options) {
       var $ = function (selector) { return document.querySelector(selector); };
       var dialog = $('#schedule-dialog');
+      var photo = $('#schedule-photo');
       var status = $('#schedule-import-status');
       var rows = [];
-      var selectedFile = null;
       var imageUrl = '';
       var run = 0;
       var busy = false;
@@ -15,8 +15,7 @@
 
       function setBusy(value) {
         busy = value;
-        $('#schedule-photo').disabled = value;
-        $('#schedule-recognize').disabled = value || !selectedFile;
+        $('#schedule-replace-photo').hidden = value;
         $('#schedule-cancel-recognition').hidden = !value;
         $('#schedule-progress').hidden = !value;
         $('#schedule-save').disabled = value;
@@ -86,9 +85,8 @@
       }
 
       function open(edit) {
-        selectedFile = null;
-        $('#schedule-photo').value = '';
         $('#schedule-review').hidden = !edit;
+        $('#schedule-review-hint').hidden = edit;
         $('#schedule-photo-section').hidden = edit;
         $('#schedule-image-details').hidden = true;
         $('#schedule-image-details').open = false;
@@ -107,11 +105,17 @@
               weeksText: ScheduleImport.formatRanges(group.weeks), room: group.room });
           });
         });
-        $('#schedule-dialog-title').textContent = edit ? '修改课表' : '图片导入课表';
+        $('#schedule-dialog-title').textContent = edit ? '修改课表' : '识别课表图片';
         renderRows(); setBusy(false); dialog.showModal();
       }
 
-      $('#schedule-import').addEventListener('click', function () { open(false); });
+      function selectPhoto() {
+        photo.value = '';
+        photo.click();
+      }
+
+      $('#schedule-import').addEventListener('click', selectPhoto);
+      $('#schedule-replace-photo').addEventListener('click', selectPhoto);
       $('#schedule-edit').addEventListener('click', function () { open(true); });
       $('#schedule-close').addEventListener('click', function () { dialog.close(); });
       dialog.addEventListener('close', function () {
@@ -123,35 +127,33 @@
         cancelRecognition(); status.textContent = '已取消识别，原课表未修改。';
       });
 
-      $('#schedule-photo').addEventListener('change', function () {
-        selectedFile = this.files[0] || null;
-        status.textContent = '';
+      photo.addEventListener('change', function () {
+        var file = photo.files[0];
+        if (!file || busy) return;
+        if (!dialog.open) open(false);
         rows = []; renderRows(); $('#schedule-review').hidden = true;
         if (imageUrl) URL.revokeObjectURL(imageUrl);
         imageUrl = '';
         $('#schedule-image').removeAttribute('src');
         $('#schedule-image-details').hidden = true;
-        if (selectedFile && (!/^image\/(png|jpeg|webp)$/.test(selectedFile.type) || selectedFile.size > 15 * 1024 * 1024)) {
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
           status.textContent = '请选择 15MB 以内的 PNG、JPG 或 WEBP 图片。';
-          selectedFile = null;
+          return;
         }
-        if (selectedFile) {
-          imageUrl = URL.createObjectURL(selectedFile);
-          $('#schedule-image').src = imageUrl;
-          $('#schedule-image-details').hidden = false;
-        }
-        setBusy(false);
+        imageUrl = URL.createObjectURL(file);
+        $('#schedule-image').src = imageUrl;
+        $('#schedule-image-details').hidden = false;
+        recognize(file);
       });
 
-      $('#schedule-recognize').addEventListener('click', async function () {
-        if (!selectedFile || busy) return;
+      async function recognize(file) {
         var currentRun = ++run;
         var controller = new AbortController();
         recognitionController = controller;
         setBusy(true); $('#schedule-progress').value = 0;
         status.textContent = '正在读取图片…';
         try {
-          var data = await ImageTextRecognizer.recognize(selectedFile, {
+          var data = await ImageTextRecognizer.recognize(file, {
             signal: controller.signal,
             onProgress: function (message) {
               if (run !== currentRun) return;
@@ -173,7 +175,7 @@
           if (recognitionController === controller) recognitionController = null;
           if (run === currentRun) setBusy(false);
         }
-      });
+      }
 
       $('#schedule-add-course').addEventListener('click', function () {
         rows = readRows(); rows.push({ name: '', day: 0, periodsText: '', weeksText: '', room: '', teacher: '' });
