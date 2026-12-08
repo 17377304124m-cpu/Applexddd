@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.6.1">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.7.1">
+  <link rel="stylesheet" href="styles.css?v=2.8.0">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -108,15 +108,12 @@
         <header class="page-heading page-heading-date">
           <h1 class="info-page-title">信息</h1>
           <div class="weather-slot">
-            <button id="weather-stamp" class="heading-stamp weather-stamp" type="button" aria-haspopup="dialog" aria-controls="weather-region-dialog" aria-label="今日天气，切换地区">
+            <button id="weather-stamp" class="heading-stamp weather-stamp" type="button" aria-controls="page-weather" aria-label="查看今日天气详情">
               <span class="weather-reading">
                 <span id="weather-temperature" class="heading-stamp-value">—</span>
                 <span id="weather-condition" class="heading-stamp-label">加载中</span>
               </span>
-              <span class="weather-place-row">
-                <span id="weather-place">南宁·武鸣</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
-              </span>
+              <svg class="weather-stamp-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
             </button>
             <a class="weather-credit" href="https://open-meteo.com/en/licence" aria-label="天气数据来源及许可：Open-Meteo，温度显示为整数" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></a>
             <span id="weather-notice" class="weather-notice" role="status"></span>
@@ -238,6 +235,53 @@
               <a data-source target="_blank" rel="noopener noreferrer"></a>
             </section>
           </div>
+        </section>
+
+      </main>
+
+      <main id="page-weather" class="page weather-page" aria-labelledby="heading-weather" hidden>
+        <header class="subview-heading weather-detail-heading">
+          <button id="weather-detail-back" class="icon-btn" type="button" aria-label="返回信息">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg>
+          </button>
+          <h1 id="heading-weather" tabindex="-1">天气</h1>
+          <button id="weather-region-open" class="icon-btn heading-action subview-action" type="button" aria-label="添加天气地区" aria-haspopup="dialog" aria-controls="weather-region-dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
+          </button>
+        </header>
+
+        <ul id="weather-region-tabs" class="weather-region-tabs" aria-label="已保存地区"></ul>
+
+        <section class="weather-detail-card weather-summary" aria-labelledby="weather-detail-place">
+          <div>
+            <h2 id="weather-detail-place" class="weather-detail-place"></h2>
+            <p class="weather-current-reading">
+              <strong id="weather-detail-temp" class="weather-detail-temperature">—</strong>
+              <span id="weather-detail-condition" class="weather-detail-condition">加载中</span>
+            </p>
+            <p id="weather-detail-high-low" class="weather-detail-high-low"></p>
+          </div>
+          <div class="weather-detail-metadata">
+            <p id="weather-detail-zone"></p>
+            <time id="weather-detail-updated"></time>
+            <p class="weather-page-source">数据来自 <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">Open-Meteo</a>。温度显示为整数。</p>
+          </div>
+          <p id="weather-detail-notice" class="weather-detail-notice" role="status"></p>
+        </section>
+
+        <section class="weather-detail-card weather-forecast-card" aria-labelledby="weather-hourly-heading">
+          <h2 id="weather-hourly-heading" class="weather-section-title">接下来 24 小时</h2>
+          <ol id="weather-detail-hourly" class="weather-detail-hourly" aria-labelledby="weather-hourly-heading" tabindex="0"></ol>
+        </section>
+
+        <section class="weather-detail-card weather-forecast-card" aria-labelledby="weather-daily-heading">
+          <h2 id="weather-daily-heading" class="weather-section-title">未来 7 天</h2>
+          <ol id="weather-detail-daily" class="weather-detail-daily" aria-labelledby="weather-daily-heading"></ol>
+        </section>
+
+        <section class="weather-detail-card weather-forecast-card" aria-labelledby="weather-metrics-heading">
+          <h2 id="weather-metrics-heading" class="weather-section-title">当前详情</h2>
+          <dl id="weather-detail-metrics" class="weather-detail-metrics"></dl>
         </section>
 
       </main>
@@ -473,7 +517,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.7.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.8.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -547,7 +591,7 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.7.1</h2>
+            <h2>MingJun 2.8.0</h2>
             <ul>
               <li>信息页新增可切换地区的天气卡，日历与今日采用滑块切换。</li>
               <li>新增表单支持底部抽屉，删除记录前会显示确认弹窗，账号可按平台或账号搜索。</li>
@@ -587,7 +631,7 @@
   <dialog id="weather-region-dialog" class="life-dialog" aria-labelledby="weather-region-title">
     <div class="life-dialog-body">
       <div class="life-dialog-header">
-        <h2 id="weather-region-title">天气地区</h2>
+        <h2 id="weather-region-title">添加地区</h2>
         <button id="weather-region-close" class="icon-btn" type="button" aria-label="关闭天气地区" autofocus>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg>
         </button>
@@ -597,14 +641,18 @@
         <button id="weather-locate" class="btn" type="button">使用当前位置</button>
       </div>
       <form id="weather-region-search" class="weather-region-search" role="search">
-        <label for="weather-query" class="weather-region-label">城市或地区</label>
+        <label for="weather-query" class="weather-region-label">搜索城市或区县</label>
         <div>
-          <input id="weather-query" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如北京、Shanghai">
+          <input id="weather-query" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如上林县、东京">
           <button class="btn primary" type="submit">搜索</button>
         </div>
       </form>
       <p id="weather-region-message" class="life-feedback" role="status"></p>
-      <ul id="weather-region-results" class="weather-region-results" aria-label="地区搜索结果"></ul>
+      <ul id="weather-region-results" class="weather-region-results" aria-label="选择要添加的地区"></ul>
+      <ul id="weather-region-selected" class="weather-region-selected" aria-label="待添加的地区"></ul>
+      <div class="weather-region-actions">
+        <button id="weather-region-apply" class="btn primary" type="button" disabled>添加所选</button>
+      </div>
       <p class="weather-search-source">天气来自 <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">Open-Meteo</a>，温度显示为整数。地区数据来自 <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>。</p>
     </div>
   </dialog>
@@ -754,7 +802,9 @@
   <script src="Applexddd_历史上的今日_20261130_v1.0.js?v=2.2.0"></script>
   <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.3.0"></script>
-  <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.7.0"></script>
+  <script src="Applexddd_天气预报_20261207_v1.0.js?v=2.8.0"></script>
+  <script src="Applexddd_天气地区搜索_20261207_v1.0.js?v=2.8.0"></script>
+  <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.8.0"></script>
   <script src="Applexddd_小P本地事务_20261130_v1.0.js?v=2.6.1"></script>
   <script src="Applexddd_抽屉与确认弹窗_20261207_v1.0.js?v=2.7.0"></script>
   <script src="app.js?v=2.7.0"></script>
