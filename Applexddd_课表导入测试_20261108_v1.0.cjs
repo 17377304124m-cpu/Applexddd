@@ -161,3 +161,55 @@ test('表格左侧明确标注的节次和时段可读入作息时间', () => {
   });
   assert.ok(schedule.validatePeriodTimes({1:'09:00–08:00'}).errors.length);
 });
+
+test('从网格边界还原合并课格的节次、跨行课程名和作息时间', () => {
+  const width = 460;
+  const height = 380;
+  const pixels = new Uint8ClampedArray(width * height * 4).fill(255);
+  const stroke = (x, y) => pixels.fill(175, (y * width + x) * 4, (y * width + x) * 4 + 3);
+  const columns = [10, 120, 230, 340, 450];
+  const boundaries = [10, 60, 120, 180, 240, 300];
+  for (const x of columns) for (let y = 10; y <= 300; y++) stroke(x, y);
+  // A stroke in a footer happens to align with the divider between Tuesday and Wednesday.
+  for (let y = 347; y <= 354; y++) stroke(340, y);
+  for (const y of boundaries) for (let x = 10; x <= 450; x++) {
+    if (y === 120 && x > 120 && x < 230 || y === 240 && x > 340 && x < 450) continue;
+    stroke(x, y);
+  }
+  const canvas = {
+    width, height,
+    getContext: () => ({ getImageData: () => ({ data: pixels }), putImageData() {} })
+  };
+  const lines = [];
+  function add(text, x, y, length = 64) {
+    const bbox = { x0: x, x1: x + length, y0: y, y1: y + 14 };
+    lines.push({ bbox, text, words: [{ bbox, text }] });
+  }
+  add('节次', 34, 26);
+  add('星期一', 142, 26);
+  add('周', 254, 26, 20);
+  add('二', 278, 26, 20);
+  add('周三', 365, 26);
+  ['08:20–09:00', '09.05–09.45', '09:55–10:35', '10:40–11:20'].forEach((time, i) => {
+    add('第' + (i + 1) + '节', 22, 73 + i * 60);
+    add(time, 20, 92 + i * 60, 84);
+  });
+  add('跨境电子', 142, 74);
+  add('商务', 142, 94);
+  add('2-16 有 周', 142, 120);
+  lines.at(-1).words = [
+    { text:'2-16', confidence:91, bbox:{ x0:142, x1:165, y0:120, y1:134 } },
+    { text:'有', confidence:42, bbox:{ x0:171, x1:173, y0:120, y1:134 } },
+    { text:'周', confidence:88, bbox:{ x0:181, x1:193, y0:120, y1:134 } }
+  ];
+  add('B412', 142, 146, 74);
+  add('统计学', 362, 193);
+  add('1-16周', 362, 214);
+  const grid = schedule.prepareGrid(canvas);
+  const result = schedule.parseScreenshot({ blocks: [{ paragraphs: [{ lines }] }] }, grid);
+  assert.deepEqual(result.rows, [
+    row({ name:'跨境电子商务', teacher:'', room:'B412', periodsText:'1–2', weeksText:'2-16', time:'08:20–09:45' }),
+    row({ name:'统计学', teacher:'', room:'', day:3, periodsText:'3–4', weeksText:'1-16', time:'09:55–11:20' })
+  ]);
+  assert.deepEqual(result.periodTimes, { 1:'08:20–09:00', 2:'09:05–09:45', 3:'09:55–10:35', 4:'10:40–11:20' });
+});

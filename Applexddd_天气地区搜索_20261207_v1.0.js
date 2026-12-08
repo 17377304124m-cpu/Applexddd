@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const localFile = new URL('Applexddd_中国天气地区_20261208_v1.0.json', document.currentScript.src);
+  const localFile = new URL('Applexddd_中国天气地区_20261208_v1.0.json?v=2.9.0', document.currentScript.src);
   const limit = 12;
   let localRequest;
 
@@ -20,21 +20,28 @@
       localRequest = fetch(localFile).then(response => {
         if (!response.ok) throw new Error('地区数据无法加载');
         return response.json();
-      }).then(data => data.regions.map(([id, name, latitude, longitude, district, admin, aliases]) => {
-        const names = [...new Set([name, ...(aliases || [])].flatMap(forms))];
-        const cityNames = district ? forms(district) : [];
-        const adminNames = admin ? forms(admin) : [];
-        const paths = new Set();
-        for (const local of names) {
-          for (const city of cityNames) {
-            paths.add(city + local);
-            for (const province of adminNames) paths.add(province + city + local);
+      }).then(data => {
+        const byCode = new Map();
+        const byFullName = new Map();
+        const entries = data.regions.map(([id, name, latitude, longitude, district, admin, aliases, code]) => {
+          const names = [...new Set([name, ...(aliases || [])].flatMap(forms))];
+          const cityNames = district ? forms(district) : [];
+          const adminNames = admin ? forms(admin) : [];
+          const paths = new Set();
+          const place = { kind: 'place', id, name, latitude, longitude, district, admin, country: '中国', code };
+          if (code) byCode.set(code, place);
+          if (admin) byFullName.set(normalize(admin + district + name), place);
+          for (const local of names) {
+            for (const city of cityNames) {
+              paths.add(city + local);
+              for (const province of adminNames) paths.add(province + city + local);
+            }
+            for (const province of adminNames) paths.add(province + local);
           }
-          for (const province of adminNames) paths.add(province + local);
-        }
-        return { place: { kind: 'place', id, name, latitude, longitude, district, admin, country: '中国' },
-          names, paths: [...paths] };
-      })).catch(error => {
+          return { place, names, paths: [...paths] };
+        });
+        return { byCode, byFullName, entries };
+      }).catch(error => {
         localRequest = null;
         throw error;
       });
@@ -42,12 +49,14 @@
     return localRequest;
   }
 
-  function searchChina(records, query) {
+  function searchChina(index, query) {
     const term = normalize(query);
-    return records.flatMap(record => {
+    const exact = index.byCode.get(term) || index.byFullName.get(term);
+    if (exact) return [exact];
+    return index.entries.flatMap(record => {
       const { place, names, paths } = record;
       let score;
-      if (place.id === 'cn:' + term || normalize(place.name) === term) score = 0;
+      if (normalize(place.name) === term) score = 0;
       else if (names.includes(term)) score = 1;
       else if (paths.includes(term)) score = 2;
       else if (names.some(name => name.startsWith(term))) score = 3;

@@ -143,13 +143,11 @@ body {
 .heading-stamp-value { font-size: 25px; font-weight: 690; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .heading-stamp-label { color: var(--muted); font-size: 13px; }
 .date-stamp { display: grid; grid-auto-flow: column; align-items: baseline; align-content: center; justify-content: center; gap: 8px; padding: 8px; }
-.weather-slot { min-width: 0; display: grid; }
-.weather-stamp, .weather-credit { grid-area: 1 / 1; }
-.weather-stamp { display: grid; grid-template-columns: minmax(0, 1fr) 14px; width: 100%; gap: 4px; align-items: center; padding: 6px 10px; border: 0; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.weather-slot { min-width: 0; position: relative; }
+.weather-stamp { display: grid; place-items: center; width: 100%; padding: 6px 10px; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .weather-reading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 6px; }
-.weather-stamp-arrow { width: 14px; height: 14px; color: var(--muted); }
-.weather-credit { align-self: start; justify-self: end; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; margin: 3px 3px 0 0; border-radius: 50%; color: var(--muted); }
-.weather-credit svg { width: 13px; height: 13px; }
+.weather-credit { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: 2; padding: 3px 6px; border-radius: var(--radius); background: var(--surface); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.weather-credit:not(:focus) { width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden; }
 .weather-notice { padding: 3px 3px 0; }
 .weather-notice:empty { display: none; }
 .weather-notice, .weather-search-source, .weather-search-source a, .weather-page-source, .weather-page-source a { color: var(--muted); font-size: 11px; }
@@ -627,16 +625,30 @@ textarea { resize: vertical; }
 .item.done .item-text { color: var(--muted); text-decoration: line-through; }
 .item .check-btn { color: var(--accent); }
 #todo-list > .item, #todo-archive-list > .item { align-items: center; }
+#todo-list .check-btn, #todo-archive-list .check-btn { border-radius: 50%; }
+.item .todo-row-edit { flex: 1; min-width: 0; }
+.todo-row-edit input { flex: 1 1 0; min-width: 0; }
+.todo-row-edit .btn { flex: 0 0 auto; padding-inline: 10px; }
 .todo-archive { margin-top: 16px; }
 .todo-archive summary { min-height: 44px; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 #todo-feedback:empty { display: none; }
 .list-empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px 12px; text-align: center; color: var(--muted); font-size: 14px; }
 #account-list .list-empty { grid-column: 1 / -1; }
 
+.countdown-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; padding: clamp(12px, 3vw, 20px); }
+.countdown-card time { display: block; }
+.countdown-amount { color: var(--muted); font-size: 12px; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.countdown-amount strong { color: var(--ink); font-size: clamp(22px, 6vw, 32px); }
+.countdown-actions { display: flex; gap: 6px; }
+#countdown-status:empty, #countdown-error:empty { display: none; }
+@media (max-width: 400px) {
+  .countdown-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .countdown-actions { grid-column: 1 / -1; justify-self: end; }
+}
+
 /* ---------- 课表 ---------- */
-.schedule-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.schedule-actions .btn { padding: 8px 12px; font-size: 14px; }
 .schedule-dialog { max-width: 640px; }
+#schedule-photo-section { margin-bottom: 12px; }
 .schedule-image-details { margin: 0 0 12px; }
 .schedule-image-details summary { font-size: 13px; color: var(--muted); cursor: pointer; }
 .schedule-image-details img { display: block; max-width: 100%; max-height: 300px; object-fit: contain; margin: 10px auto; }

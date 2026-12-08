@@ -247,6 +247,7 @@
   var profileTagline = $('#profile-tagline');
   var profileAvatar = $('#profile-avatar');
   var menuAvatar = $('#menu-profile-avatar');
+  var menuTagline = $('#menu-profile-tagline');
   var defaultAvatar = profileAvatar.getAttribute('src');
   var avatarFile = $('#profile-photo');
   var profileSave = $('#profile-save');
@@ -254,8 +255,9 @@
   var draftAvatar = DataBackup.isProfileAvatar(profile.avatar) ? profile.avatar : '';
   var avatarReadId = 0;
   profileName.value = profile.name;
-  profileTagline.value = profile.tagline;
+  profileTagline.value = profile.tagline || '';
   $('#menu-profile-name').textContent = profile.name;
+  menuTagline.textContent = profileTagline.value || '添加个性签名';
   [profileAvatar, menuAvatar].forEach(function (image) {
     image.addEventListener('error', function () {
       var source = image.getAttribute('src');
@@ -323,8 +325,10 @@
     profileName.value = profile.name;
     profileTagline.value = profile.tagline;
     $('#menu-profile-name').textContent = profile.name;
+    menuTagline.textContent = profile.tagline || '添加个性签名';
     menuAvatar.src = draftAvatar || defaultAvatar;
-    showSuccess(profileFeedback, '资料已保存。');
+    profileFeedback.textContent = '';
+    event.currentTarget.closest('[data-subview]').querySelector('[data-panel-back]').click();
   });
 
   /* ================= 生活日历 ================= */
@@ -785,6 +789,7 @@
   var todoArchive = $('#todo-archive');
   var todoArchiveList = $('#todo-archive-list');
   var todoArchiveTimer;
+  var closeTodoRowEditor;
   var normalizedTodos = TodoManager.normalize(todos, new Date().toISOString());
   if (JSON.stringify(normalizedTodos) !== JSON.stringify(todos)) {
     if (store.set('todos', normalizedTodos)) todos = normalizedTodos;
@@ -805,6 +810,7 @@
 
   function renderTodos() {
     clearTimeout(todoArchiveTimer);
+    closeTodoRowEditor = null;
     var now = new Date();
     var groups = TodoManager.partition(todos, now.toISOString());
     todoList.innerHTML = '';
@@ -820,6 +826,7 @@
     groups.active.concat(groups.archived).forEach(function (todo) {
       var li = el('li', 'item' + (todo.done ? ' done' : ''));
       var check = el('button', 'icon-btn check-btn');
+      check.type = 'button';
       check.title = todo.done ? '标记未完成' : '标记完成';
       check.setAttribute('aria-label', check.title);
       check.setAttribute('aria-pressed', String(todo.done));
@@ -831,7 +838,14 @@
       });
       var text = el('div', 'item-text');
       text.textContent = todo.text;
+      var edit = el('button', 'icon-btn');
+      edit.type = 'button';
+      edit.title = '编辑待办';
+      edit.setAttribute('aria-label', '编辑待办');
+      edit.dataset.todoEdit = todos.indexOf(todo);
+      edit.innerHTML = svgIcon('edit');
       var del = el('button', 'icon-btn danger');
+      del.type = 'button';
       del.title = '删除待办';
       del.setAttribute('aria-label', '删除待办');
       del.innerHTML = svgIcon('trash');
@@ -846,9 +860,62 @@
           $('#todo-add').focus({ preventScroll: true });
         }
       });
-      li.appendChild(check);
-      li.appendChild(text);
-      li.appendChild(del);
+      edit.addEventListener('click', function () {
+        closeTodoRowEditor?.();
+        var rowContent = [check, text, edit, del];
+        var form = el('form', 'inline-form todo-row-edit');
+        var input = el('input');
+        input.type = 'text';
+        input.value = todo.text;
+        input.maxLength = Math.max(todoInput.maxLength, input.value.length);
+        input.required = true;
+        input.enterKeyHint = 'done';
+        input.setAttribute('aria-label', '待办内容');
+        var cancel = el('button', 'btn');
+        cancel.type = 'button';
+        cancel.textContent = '取消';
+        var save = el('button', 'btn primary');
+        save.type = 'submit';
+        save.textContent = '保存';
+
+        closeTodoRowEditor = function (restoreFocus) {
+          rowContent.forEach(function (node) { node.hidden = false; });
+          form.remove();
+          closeTodoRowEditor = null;
+          if (restoreFocus) edit.focus({ preventScroll: true });
+        };
+        cancel.addEventListener('click', function () { closeTodoRowEditor(true); });
+        form.addEventListener('keydown', function (event) {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          closeTodoRowEditor(true);
+        });
+        input.addEventListener('input', function () { save.disabled = !input.value.trim(); });
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          var updatedText = input.value.trim();
+          var position = todos.indexOf(todo);
+          if (!updatedText || position < 0) return;
+          if (updatedText === todo.text) {
+            closeTodoRowEditor(true);
+            return;
+          }
+          var next = todos.slice();
+          next[position] = Object.assign({}, todo, { text: updatedText });
+          if (saveTodos(next)) {
+            showSuccess($('#todo-feedback'), '待办已更新。');
+            $('[data-todo-edit="' + position + '"]').focus({ preventScroll: true });
+          } else {
+            input.focus({ preventScroll: true });
+          }
+        });
+
+        rowContent.forEach(function (node) { node.hidden = true; });
+        form.append(input, cancel, save);
+        li.append(form);
+        input.focus({ preventScroll: true });
+      });
+      li.append(check, text, edit, del);
       (groups.archived.indexOf(todo) === -1 ? todoList : todoArchiveList).appendChild(li);
     });
     var nextArchive = Infinity;

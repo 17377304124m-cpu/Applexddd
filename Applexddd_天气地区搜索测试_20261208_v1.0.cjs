@@ -34,6 +34,32 @@ test('离线地区索引可在同名县区之间按行政区划搜索', async ()
   }
 });
 
+test('兴安县归属桂林市，保留原有收藏标识', async () => {
+  const search = await searchWith(() => assert.fail('兴安县应在本地索引中找到'));
+  for (const query of ['兴安县', '桂林兴安', '桂林市兴安县', '广西桂林兴安县', '450325']) {
+    const [place] = await search(query);
+    assert.equal(place.name, '兴安县', query);
+    assert.equal(place.district, '桂林市', query);
+    assert.equal(place.id, 'geonames:1789055', query);
+  }
+});
+
+test('县区索引中的每个县级建制都可按代码和省市县全称检索', async () => {
+  const data = JSON.parse(await readFile(path.join(__dirname, 'Applexddd_中国天气地区_20261208_v1.0.json'), 'utf8'));
+  const counties = data.regions.filter(row => /^\d{4}(?!00)\d{2}$/.test(row[7]));
+  assert.equal(counties.length, 2847);
+  assert.equal(new Set(counties.map(row => row[7])).size, counties.length);
+
+  const search = await searchWith(() => assert.fail('有代码的县级建制应在本地索引中找到'));
+  for (const [id, name, latitude, longitude, district, admin, , code] of counties) {
+    assert.ok(latitude >= 3 && latitude <= 54 && longitude >= 73 && longitude <= 135, code);
+    const [byCode] = await search(code);
+    assert.equal(byCode.id, id, code);
+    const [byName] = await search(admin + district + name);
+    assert.equal(byName.id, id, admin + district + name);
+  }
+});
+
 test('本地索引未命中时可在线查询海外城市', async () => {
   const search = await searchWith((url, options) => {
     assert.equal(url.hostname, 'geocoding-api.open-meteo.com');

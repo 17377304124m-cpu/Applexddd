@@ -71,6 +71,7 @@
         var context = canvas.getContext('2d');
         context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        var prepared = options.prepareCanvas && options.prepareCanvas(canvas);
         progress('loading', 0);
         if (stoppedReason) throw stoppedReason;
         var engine = await Promise.race([loadEngine(), stopped]);
@@ -96,7 +97,10 @@
         progress('recognizing', 0);
         if (stoppedReason) throw stoppedReason;
         timer = setTimeout(function () { stop(new Error('图片识别超时，请缩小或裁剪图片后重试。')); }, 120000);
-        var result = await Promise.race([worker.recognize(canvas, {}, { text: true, blocks: true }), stopped]);
+        var recognitionOptions = prepared && prepared.sparseText ? { tessedit_pageseg_mode: engine.PSM.SPARSE_TEXT } : {};
+        var result = await Promise.race([
+          worker.recognize(prepared ? prepared.canvas : canvas, recognitionOptions, { text: true, blocks: true }), stopped
+        ]);
         progress('recognizing', 1);
         return result.data;
       } catch (error) {

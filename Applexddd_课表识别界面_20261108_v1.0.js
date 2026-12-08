@@ -6,9 +6,11 @@
       var $ = function (selector) { return document.querySelector(selector); };
       var dialog = $('#schedule-dialog');
       var photo = $('#schedule-photo');
+      var choosePhoto = $('#schedule-replace-photo');
       var status = $('#schedule-import-status');
       var periodEditor = $('#schedule-period-editor');
       var periodFields = $('#schedule-period-times');
+      var reviewForm = $('#schedule-review-form');
       var rows = [];
       var imageUrl = '';
       var run = 0;
@@ -30,14 +32,15 @@
         periodFields.querySelectorAll('input').forEach(function (field) {
           field.value = times[field.dataset.period] || '';
         });
-        periodEditor.open = Object.keys(times).length > 0;
+        periodEditor.open = Object.values(times).some(Boolean);
       }
 
       function setBusy(value) {
         busy = value;
-        $('#schedule-replace-photo').hidden = value;
+        choosePhoto.hidden = value;
         $('#schedule-cancel-recognition').hidden = !value;
         $('#schedule-progress').hidden = !value;
+        reviewForm.inert = value;
         $('#schedule-save').disabled = value;
       }
 
@@ -55,6 +58,14 @@
           });
           return record;
         });
+      }
+
+      function readPeriodTimes() {
+        var values = {};
+        periodFields.querySelectorAll('input').forEach(function (field) {
+          values[field.dataset.period] = field.value;
+        });
+        return values;
       }
 
       function renderRows() {
@@ -105,15 +116,15 @@
         });
       }
 
-      function open(edit) {
-        $('#schedule-review').hidden = !edit;
-        $('#schedule-review-hint').hidden = edit;
-        $('#schedule-photo-section').hidden = edit;
+      function open() {
+        $('#schedule-review').hidden = false;
+        $('#schedule-review-hint').hidden = true;
         $('#schedule-image-details').hidden = true;
         $('#schedule-image-details').open = false;
+        choosePhoto.textContent = '识别课表图片';
         status.textContent = '';
         rows = [];
-        var schedule = edit ? options.getSchedule() : { courses: [] };
+        var schedule = options.getSchedule();
         renderPeriodTimes(schedule.periodTimes || {});
         schedule.courses.forEach(function (course) {
           var groups = [{ weeks: course.weeks, room: course.room }];
@@ -128,7 +139,6 @@
               weeksText: ScheduleImport.formatRanges(group.weeks), room: group.room, time: course.time });
           });
         });
-        $('#schedule-dialog-title').textContent = edit ? '修改课表' : '识别课表图片';
         renderRows(); setBusy(false); dialog.showModal();
       }
 
@@ -137,9 +147,8 @@
         photo.click();
       }
 
-      $('#schedule-import').addEventListener('click', selectPhoto);
-      $('#schedule-replace-photo').addEventListener('click', selectPhoto);
-      $('#schedule-edit').addEventListener('click', function () { open(true); });
+      choosePhoto.addEventListener('click', selectPhoto);
+      $('#schedule-edit').addEventListener('click', open);
       $('#schedule-close').addEventListener('click', function () { dialog.close(); });
       dialog.addEventListener('close', function () {
         cancelRecognition();
@@ -152,20 +161,16 @@
 
       photo.addEventListener('change', function () {
         var file = photo.files[0];
-        if (!file || busy) return;
-        if (!dialog.open) open(false);
-        rows = []; renderRows(); $('#schedule-review').hidden = true;
-        if (imageUrl) URL.revokeObjectURL(imageUrl);
-        imageUrl = '';
-        $('#schedule-image').removeAttribute('src');
-        $('#schedule-image-details').hidden = true;
+        if (!file || busy || !dialog.open) return;
         if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
           status.textContent = '请选择 15MB 以内的 PNG、JPG 或 WEBP 图片。';
           return;
         }
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
         imageUrl = URL.createObjectURL(file);
         $('#schedule-image').src = imageUrl;
         $('#schedule-image-details').hidden = false;
+        choosePhoto.textContent = '重新选图';
         recognize(file);
       });
 
@@ -176,8 +181,13 @@
         setBusy(true); $('#schedule-progress').value = 0;
         status.textContent = '正在读取图片…';
         try {
+          var grid;
           var data = await ImageTextRecognizer.recognize(file, {
             signal: controller.signal,
+            prepareCanvas: function (canvas) {
+              grid = ScheduleImport.prepareGrid(canvas);
+              return grid ? { canvas: grid.canvas, sparseText: true } : null;
+            },
             onProgress: function (message) {
               if (run !== currentRun) return;
               if (message.phase === 'loading') status.textContent = '正在加载识别资源…';
@@ -188,12 +198,16 @@
             }
           });
           if (run !== currentRun) return;
-          var result = ScheduleImport.parseScreenshot(data);
+          var result = ScheduleImport.parseScreenshot(data, grid);
+          if (!result.rows.some(function (row) { return row.name && (row.periodsText || row.weeksText || row.time); })) {
+            status.textContent = '未识别到课程，当前草稿已保留。请换一张清晰的课表截图后重试。';
+            return;
+          }
           rows = result.rows;
-          renderPeriodTimes(result.periodTimes);
-          $('#schedule-review').hidden = false;
+          renderPeriodTimes(Object.assign(readPeriodTimes(), result.periodTimes));
+          $('#schedule-review-hint').hidden = false;
           renderRows();
-          status.textContent = rows.length ? '已整理出 ' + rows.length + ' 条课程，请核对后保存。' : '未能整理出课程，请换一张清晰截图，或对照原图添加课程。';
+          status.textContent = '已识别到 ' + rows.length + ' 条课程。请核对后再保存。';
         } catch (error) {
           if (run === currentRun) status.textContent = '识别失败：' + error.message + '原课表未修改。';
         } finally {
@@ -206,15 +220,11 @@
         rows = readRows(); rows.push({ name: '', day: 0, periodsText: '', weeksText: '', room: '', teacher: '' });
         renderRows(); $('#schedule-course-rows').lastElementChild.querySelector('input').focus();
       });
-      $('#schedule-review-form').addEventListener('submit', function (event) {
+      reviewForm.addEventListener('submit', function (event) {
         event.preventDefault();
         if (busy) return;
         var checked = ScheduleImport.validateRows(readRows());
-        var timeValues = {};
-        periodFields.querySelectorAll('input').forEach(function (field) {
-          timeValues[field.dataset.period] = field.value;
-        });
-        var checkedTimes = ScheduleImport.validatePeriodTimes(timeValues);
+        var checkedTimes = ScheduleImport.validatePeriodTimes(readPeriodTimes());
         var errors = checked.errors.concat(checkedTimes.errors);
         if (errors.length) { status.textContent = errors.join('\n'); return; }
         if (!confirm('确认用这 ' + checked.courses.length + ' 条课程替换当前课表？')) return;
