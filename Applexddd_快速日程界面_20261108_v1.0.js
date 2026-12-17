@@ -51,17 +51,19 @@
             ['note', '备注 / 原文（最多300字）', 'textarea', 300]
           ].forEach(function (field) {
             var label = document.createElement('label');
-            label.textContent = field[1];
-            if (field[0] === 'note') label.className = 'capture-wide';
+            label.className = field[0] === 'note' ? 'entry-field capture-wide' : 'entry-field';
+            var caption = document.createElement('span');
+            caption.textContent = field[1];
             var input = document.createElement(field[2] === 'textarea' ? 'textarea' : 'input');
             if (field[2] !== 'textarea') input.type = field[2];
             else input.rows = 3;
+            if (field[2] !== 'date') input.placeholder = ' ';
             if (field[3]) input.maxLength = field[3];
             if (field[0] === 'date') { input.min = '1901-01-01'; input.max = '2099-12-31'; }
             input.dataset.field = field[0];
             input.required = field[0] === 'title' || field[0] === 'date';
             input.value = record[field[0]] || '';
-            label.appendChild(input); fields.appendChild(label);
+            label.append(input, caption); fields.appendChild(label);
           });
           row.appendChild(fields); list.appendChild(row);
         });

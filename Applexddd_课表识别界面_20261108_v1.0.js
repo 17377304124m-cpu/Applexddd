@@ -19,12 +19,14 @@
 
       Object.keys(ScheduleDate.periodTimes).forEach(function (period) {
         var label = document.createElement('label');
-        label.textContent = '第' + period + '节';
+        label.className = 'entry-field entry-field-with-hint';
+        var caption = document.createElement('span');
+        caption.textContent = '第' + period + '节';
         var input = document.createElement('input');
         input.type = 'text';
         input.dataset.period = period;
         input.placeholder = ScheduleDate.periodTimes[period];
-        label.appendChild(input);
+        label.append(input, caption);
         periodFields.appendChild(label);
       });
 
@@ -96,8 +98,9 @@
             ['time', '上课时间（选填）', '如：08:30–10:15']
           ].forEach(function (spec) {
             var label = document.createElement('label');
-            label.textContent = spec[1];
-            if (spec[0] === 'name') label.className = 'course-name-field';
+            label.className = spec[0] === 'name' ? 'entry-field course-name-field' : 'entry-field';
+            var caption = document.createElement('span');
+            caption.textContent = spec[1];
             var input = document.createElement(spec[0] === 'day' ? 'select' : 'input');
             input.dataset.field = spec[0];
             if (spec[0] === 'day') {
@@ -106,11 +109,11 @@
                 option.value = value || ''; option.textContent = day; input.appendChild(option);
               });
             } else {
-              input.type = 'text'; input.maxLength = 120; input.placeholder = spec[2];
+              input.type = 'text'; input.maxLength = 120; input.placeholder = spec[2] || ' ';
             }
             input.required = ['name', 'day', 'periodsText', 'weeksText'].indexOf(spec[0]) !== -1;
             input.value = record[spec[0]] || '';
-            label.appendChild(input); fields.appendChild(label);
+            label.append(input, caption); fields.appendChild(label);
           });
           row.appendChild(fields); list.appendChild(row);
         });

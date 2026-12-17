@@ -231,7 +231,7 @@
         </div>
       </div>
       <div class="texas-actions">
-        <label>随机对手人数 <select aria-label="随机对手人数">${opponentOptions.join('')}</select></label>
+        <label class="entry-field"><select>${opponentOptions.join('')}</select><span>随机对手人数</span></label>
         <button type="button" class="btn" data-texas-reset>清空牌面</button>
         <button type="button" class="btn primary" data-texas-calculate>计算胜率</button>
       </div>

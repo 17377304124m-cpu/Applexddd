@@ -956,7 +956,6 @@
     box.checked = done;
     var mark = el('span', 'todo-check-mark');
     mark.setAttribute('aria-hidden', 'true');
-    mark.innerHTML = svgIcon('check');
     label.append(box, mark);
     return label;
   }
@@ -999,13 +998,16 @@
   function appendTodoItemInput(item) {
     var row = el('li', 'todo-edit-item');
     var check = todoCheck(item.done);
+    var entry = el('label', 'entry-field');
     var field = el('input', 'todo-item-text');
     field.type = 'text';
-    field.placeholder = '输入待办事项';
+    field.placeholder = ' ';
     field.maxLength = Math.max(200, item.text.length);
     field.required = true;
     field.value = item.text;
-    field.setAttribute('aria-label', '待办事项');
+    var label = el('span');
+    label.textContent = '待办事项';
+    entry.append(field, label);
     var checkBox = check.querySelector('input');
     checkBox.setAttribute('aria-label', '完成此事项');
     var remove = el('button', 'icon-btn danger');
@@ -1017,7 +1019,7 @@
       row.remove();
       (neighbor?.querySelector('.todo-item-text') || $('#todo-item-add')).focus();
     });
-    row.append(check, field, remove);
+    row.append(check, entry, remove);
     todoInputs.appendChild(row);
     return field;
   }

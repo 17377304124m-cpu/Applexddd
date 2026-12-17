@@ -216,7 +216,6 @@ body {
 }
 
 .weather-region-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.weather-region-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; }
 .weather-region-search > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 #weather-region-message { margin: 10px 0; }
 #weather-region-message:empty { display: none; }
@@ -405,8 +404,7 @@ textarea { resize: vertical; }
 .calendar-events { color: var(--muted); font-size: 13px; margin-top: 9px; line-height: 1.6; }
 .calendar-status { color: var(--warm); font-size: 12px; margin-top: 4px; }
 .calendar-festivals { display: grid; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); list-style: none; }
-.calendar-festivals h3, .day-events h3 { font-size: 14px; }
-.calendar-festivals h3 { color: var(--forest); }
+.calendar-festivals h3 { color: var(--forest); font-size: 14px; }
 .calendar-festivals p, .day-events p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
 .calendar-history-story { display: grid; gap: 5px; }
 .calendar-history-year { color: var(--warm); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -446,7 +444,7 @@ textarea { resize: vertical; }
   border-top: 1px solid var(--line);
 }
 .day-events li:last-child { padding-bottom: 0; }
-.day-events h3 { color: var(--warm); font-weight: 600; overflow-wrap: anywhere; }
+.day-events h3 { color: var(--warm); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .day-events p { white-space: pre-wrap; }
 .calendar-record-delete { border-color: transparent; color: var(--danger); }
 [hidden] { display: none !important; }
@@ -498,10 +496,8 @@ textarea { resize: vertical; }
 .life-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .life-form-row { display: flex; gap: 12px; }
 .life-form-row label { flex: 1; min-width: 0; }
-.life-form select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); background: var(--surface); font: inherit; font-size: 15px; }
 .life-form .life-checkbox { flex-direction: row; align-items: center; gap: 8px; }
 .life-checkbox input { width: 18px; height: 18px; accent-color: var(--accent); }
-.life-form input[type=date] { min-width: 0; max-width: 100%; }
 .life-hint { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 8px; }
 .life-feedback { color: var(--accent); font-size: 13px; line-height: 1.7; margin: 12px 0; }
 #life-entry-feedback:empty { margin: 0; }
@@ -599,21 +595,25 @@ textarea { resize: vertical; }
 .tool-panel { display: none; }
 .tool-panel.active { display: block; }
 .section-tabs { margin-bottom: 14px; }
-#info-tabs { position: relative; isolation: isolate; overflow: hidden; }
-#info-tabs::before {
-  content: "";
-  position: absolute;
-  inset: 4px auto 4px 4px;
-  width: calc((100% - 12px) / 2);
-  border-radius: calc(var(--radius) - 3px);
-  background: var(--surface);
-  box-shadow: 0 1px 3px #0002, 0 0 0 1px color-mix(in srgb, var(--line) 45%, transparent);
-  transform: translateX(0);
-  transition: transform 220ms cubic-bezier(.22,.82,.29,1);
+/*
+From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/rude-mouse-79
+MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+*/
+#info-tabs {
+  border: 0;
+  border-radius: .5rem;
+  box-shadow: 0 0 0 1px var(--line);
 }
-#info-tabs[data-selected="today"]::before { transform: translateX(calc(100% + 4px)); }
-#info-tabs .segment { position: relative; background: transparent; }
-#info-tabs .segment.active { color: var(--ink); }
+#info-tabs .segment {
+  border-radius: .5rem;
+  background: transparent;
+  transition: background-color .15s ease-in-out, color .15s ease-in-out, font-weight .15s ease-in-out;
+}
+#info-tabs .segment[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
 #info-tabs .segment:focus-visible { outline-offset: -3px; }
 #page-info .tool-panel.active { animation: info-panel-in 160ms ease-out both; }
 @keyframes info-panel-in {
@@ -637,22 +637,124 @@ textarea { resize: vertical; }
 .item .item-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .item.done .item-text { color: var(--muted); text-decoration: line-through; }
 .item .check-btn { color: var(--accent); }
-.todo-card { width: 100%; min-height: 56px; text-align: start; cursor: pointer; }
+/*
+From Uiverse.io by joe-watson-sbf - https://uiverse.io/joe-watson-sbf/honest-bullfrog-6
+MIT License, Copyright (c) joe-watson-sbf (Joseph Watzson)
+*/
+.item.todo-card {
+  --todo-glass: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  background-color: color-mix(in srgb, transparent calc(var(--todo-glass) * 22%), var(--surface));
+  border-color: color-mix(in srgb, #fab570 calc(var(--todo-glass) * 46%), var(--line));
+  box-shadow: 0 0 20px 1px color-mix(in srgb, #ffbb763f calc(var(--todo-glass) * 100%), transparent);
+  -webkit-backdrop-filter: var(--todo-glass-filter, none);
+  backdrop-filter: var(--todo-glass-filter, none);
+  transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease, scale .1s ease;
+}
+.todo-card::before, .todo-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--todo-glass);
+  transition: opacity .3s ease;
+}
+.todo-card::before {
+  inset: 30% 7% auto auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #fab5704c;
+  filter: blur(20px);
+}
+.todo-card::after { inset: 12% 5% auto auto; width: 1px; height: 70%; background: #fab5704c; }
+.item.todo-card:is(.is-card-pressed, :active, :focus-visible) {
+  --todo-glass: 1;
+  --todo-glass-filter: blur(20px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .item.todo-card:hover {
+    --todo-glass: 1;
+    --todo-glass-filter: blur(20px);
+  }
+}
 .todo-card .item-text { font-size: clamp(17px, 2.4vw, 20px); line-height: 1.45; }
 .todo-card svg { display: block; width: 16px; height: 16px; color: var(--muted); }
-.todo-detail-heading h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.todo-detail-toolbar { justify-content: space-between; margin-bottom: 14px; }
 .todo-detail-actions { display: flex; flex: 0 0 auto; gap: 4px; }
-.todo-details { margin-bottom: 10px; color: var(--muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.todo-detail-title {
+  margin-bottom: 12px;
+  font: 700 clamp(25px, 4vw, 36px)/1.2 var(--serif);
+  overflow-wrap: anywhere;
+}
+.todo-detail-title:focus { outline: none; }
+.todo-detail-card {
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.todo-detail-card .todo-checklist { gap: 0; }
+.todo-detail-card .todo-checklist li + li { border-top: 1px solid var(--line); }
+.todo-detail-card .todo-check { padding-block: 8px; }
+.todo-detail-card .todo-check input:checked ~ .todo-check-text { color: var(--muted); text-decoration: line-through; }
+.todo-details {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .todo-form-checklist { min-width: 0; margin: 0; padding: 0; border: 0; }
 .todo-items-heading { display: flex; justify-content: space-between; align-items: center; }
 .todo-checklist { display: grid; gap: 6px; padding: 0; list-style: none; }
+/*
+From Uiverse.io by Gautammsharma - https://uiverse.io/Gautammsharma/massive-rabbit-40
+MIT License, Copyright (c) Gautammsharma (Gautam Sharma)
+*/
 .todo-check, .life-form .todo-check { position: relative; display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .todo-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.todo-check-mark { display: grid; flex: 0 0 24px; width: 24px; height: 24px; place-items: center; border: 1.5px solid var(--focus-line); border-radius: 50%; }
-.todo-check-mark svg { width: 16px; height: 16px; visibility: hidden; }
-.todo-check input:checked + .todo-check-mark { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
-.todo-check input:checked + .todo-check-mark svg { visibility: visible; }
-.todo-check input:focus-visible + .todo-check-mark { outline: 2px solid var(--focus-line); outline-offset: 3px; }
+.todo-check-mark {
+  position: relative;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--focus-line);
+  border-radius: 4px;
+  transition: background-color .3s ease, border-color .3s ease;
+}
+.todo-check input:checked + .todo-check-mark { border-color: var(--accent); background-color: var(--accent); }
+.todo-check input:checked + .todo-check-mark::after {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  inset: 2px auto auto 6px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.todo-check input:focus-visible + .todo-check-mark {
+  outline: 2px solid var(--focus-line);
+  outline-offset: 2px;
+}
+.todo-check input:disabled { cursor: not-allowed; }
+.todo-check input:disabled + .todo-check-mark { opacity: .5; }
+@media (hover: hover) {
+  .todo-check:hover input:enabled + .todo-check-mark { border-color: var(--accent); }
+}
 .todo-check-text { font-size: 16px; overflow-wrap: anywhere; }
 .todo-edit-item { display: grid; grid-template-columns: 32px minmax(0, 1fr) 44px; align-items: center; gap: 6px; }
 .todo-edit-item .todo-check { justify-content: center; }
@@ -687,9 +789,7 @@ textarea { resize: vertical; }
 .schedule-course-header h3 { font-size: 14px; }
 .schedule-course-header .btn { font-size: 12px; padding: 5px 9px; color: var(--danger); }
 .schedule-course-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.schedule-course-fields label { min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
 .schedule-course-fields .course-name-field { grid-column: 1 / -1; }
-.schedule-course-fields input, .schedule-course-fields select { min-width: 0; width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); padding: 9px; }
 .schedule-period-editor { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .schedule-period-editor summary { font-size: 14px; cursor: pointer; }
 .schedule-period-editor .schedule-course-fields { margin-top: 12px; }
@@ -734,6 +834,40 @@ button:disabled { opacity: .45; cursor: default; }
 }
 
 /* ---------- 账号本 ---------- */
+/*
+From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/short-turtle-53
+MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+*/
+.life-dialog.account-entry-dialog { max-width: 390px; }
+.account-entry-dialog .account-entry-title {
+  position: relative;
+  padding-inline-start: 30px;
+  color: var(--accent);
+  font: 600 28px/1.2 var(--serif);
+  letter-spacing: -1px;
+}
+.account-entry-title::before, .account-entry-title::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 0;
+  width: 18px;
+  height: 18px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: currentColor;
+}
+.account-entry-title::after { animation: account-entry-pulse 1s linear infinite; }
+@keyframes account-entry-pulse {
+  from { transform: scale(.9); opacity: 1; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+.account-entry-form { gap: 8px; }
+.account-entry-form .life-feedback { margin: 0; }
+.account-entry-form .btn {
+  border-radius: 10px;
+  font-size: 16px;
+}
+
 .account-site { font-size: 18px; font-weight: 700; margin-bottom: 3px; }
 .account-line { display: grid; grid-template-columns: max-content minmax(0, 1fr); color: var(--muted); font-size: 18px; }
 .account-user { color: var(--account-user); }
@@ -765,8 +899,9 @@ button:disabled { opacity: .45; cursor: default; }
 .account-item .account-actions { justify-content: flex-end; flex-wrap: wrap; width: 100%; }
 .account-heading-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .account-heading:has(#account-search:not([hidden])) h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-#account-search { min-height: 44px; max-width: 400px; transform-origin: right center; }
-#account-search:not([hidden]) { animation: account-search-in 220ms cubic-bezier(.22,.82,.29,1) both; }
+.account-search-field { width: 100%; max-width: 400px; }
+.account-search-field:has(#account-search[hidden]) { display: none; }
+.account-search-field:has(#account-search:not([hidden])) { animation: account-search-in 220ms cubic-bezier(.22,.82,.29,1) both; }
 @keyframes account-search-in {
   from { clip-path: inset(0 0 0 100%); }
   to { clip-path: inset(0); }
@@ -822,8 +957,7 @@ button:disabled { opacity: .45; cursor: default; }
 /* ---------- 快速记日程 ---------- */
 .capture-card, .calendar-day-panel, .calendar-history, .daily-almanac, .today-culture { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); padding: clamp(14px, 2.4vw, 24px); }
 .capture-heading { margin: 16px 0 9px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--forest); font-size: 16px; }
-.capture-source-label { display: block; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
-.capture-card textarea { display: block; resize: vertical; min-height: 112px; background: var(--bg); }
+.capture-card textarea { min-height: 112px; }
 .capture-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .capture-actions .btn { font-size: 13px; padding: 9px 12px; }
 #capture-progress { width: 100%; accent-color: var(--accent); margin-top: 12px; }
@@ -834,11 +968,7 @@ button:disabled { opacity: .45; cursor: default; }
 .capture-row-heading h3 { font-size: 14px; }
 .capture-row-heading .btn { color: var(--danger); font-size: 12px; padding: 5px 8px; }
 .capture-fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; }
-.capture-fields label { min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
 .capture-fields .capture-wide { grid-column: 1 / -1; }
-.capture-fields input, .capture-fields textarea { min-width: 0; font-size: 14px; }
-/* 让日期框随标签拉伸，避免 iOS 把内边距算到百分比宽度之外。 */
-.capture-fields input[type="date"] { width: auto; min-height: 44px; }
 #capture-review-status { white-space: pre-line; }
 
 @media (max-width: 480px) {
@@ -910,7 +1040,7 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  *, *::before, *::after, *::placeholder { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   button:active:not(:disabled) { scale: none; }
   .is-card-pressed, .theme-options label.is-card-pressed { scale: none; }
 }
@@ -918,7 +1048,6 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
 /* ---------- 翻译 ---------- */
 .translate-languages { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
 .translate-languages :is(select, #translate-swap) { height: 44px; }
-#translate-form select { width: 100%; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
 #translate-swap { display: grid; place-items: center; width: 44px; padding: 0; font-size: 20px; line-height: 1; }
 .translate-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 #translate-status { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--accent-soft); color: var(--ink); font-size: 14px; font-weight: 600; }
@@ -930,6 +1059,61 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
 .translate-done { flex: 0 0 20px; margin: 0; }
 @keyframes translate-spin { to { transform: rotate(360deg); } }
 #translate-web { color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
+/*
+From Uiverse.io by Satwinder04 - https://uiverse.io/Satwinder04/pink-bat-77
+MIT License, Copyright (c) Satwinder04 (Satwinder Singh)
+*/
+.entry-field { position: relative; display: block; min-width: 0; }
+.entry-field > :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 16px 0 4px;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font: 16px/1.25 var(--serif);
+}
+.entry-field > input[type="search"] { appearance: none; }
+.entry-field > :is(input, textarea, select):focus { outline: none; }
+.entry-field > :is(input, textarea, select):focus-visible { outline: 1px solid var(--focus-line); outline-offset: -1px; }
+.entry-field > :is(input, textarea)::placeholder { color: var(--muted); opacity: 0; }
+.entry-field:focus-within > :is(input, textarea)::placeholder { opacity: 1; transition: opacity .1s ease .15s; }
+.entry-field.entry-field-with-hint > input::placeholder { opacity: 1; }
+.entry-field > span {
+  position: absolute;
+  inset: 15px 0 auto;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.2;
+  pointer-events: none;
+  transition: top .3s ease, font-size .3s ease, color .3s ease;
+}
+.entry-field:is(:focus-within, .entry-field-with-hint, :has(> :is(select, input[type="date"], [placeholder]:not(:placeholder-shown)))) > span {
+  top: 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+.entry-field::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: center bottom;
+  transition: transform .3s ease;
+}
+.entry-field:is(:focus-within, :has(> [placeholder]:not(:placeholder-shown)))::after { transform: scaleX(1); }
+.entry-field:focus-within::after { transform: scale(1, 1.5); }
+@media (forced-colors: active) {
+  .entry-field > :is(input, textarea, select):focus { outline: 1px solid Highlight; }
+}
+
 @media (pointer: coarse) {
   input, textarea, select { font-size: 16px !important; }
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

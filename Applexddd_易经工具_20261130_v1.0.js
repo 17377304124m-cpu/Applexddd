@@ -194,9 +194,9 @@
         <p class="yijing-intro">小六壬是按农历月、日和时辰顺数六个课位的民俗掌诀。可按自己的日期填写，也可填入当前北京时间。</p>
         <form class="yijing-form">
           <div class="yijing-lunar-fields">
-            <label>农历月<select name="month">${lunarOptions(calendar.lunarMonthNames)}</select></label>
-            <label>农历日<select name="day">${lunarOptions(calendar.lunarDayNames)}</select></label>
-            <label>时辰<select name="shichen">${lunarOptions(branches.map(branch => branch + '时'))}</select></label>
+            <label class="entry-field"><select name="month">${lunarOptions(calendar.lunarMonthNames)}</select><span>农历月</span></label>
+            <label class="entry-field"><select name="day">${lunarOptions(calendar.lunarDayNames)}</select><span>农历日</span></label>
+            <label class="entry-field"><select name="shichen">${lunarOptions(branches.map(branch => branch + '时'))}</select><span>时辰</span></label>
           </div>
           <div class="yijing-actions">
             <button type="submit" class="btn primary">起课</button>
@@ -216,7 +216,7 @@
         <p class="yijing-intro">每次掷三枚钱币记一爻，六次从下往上组成一卦。用相同一面记作「背」，另一面记作「字」。</p>
         <form class="yijing-form">
           <div class="yijing-coin-fields">
-            ${lineNames.map((label, index) => `<label>${index + 1}. ${label}<select name="cast-${index + 1}" required><option value="">选择掷币结果</option>${coinOptions}</select></label>`).join('')}
+            ${lineNames.map((label, index) => `<label class="entry-field"><select name="cast-${index + 1}" required><option value="">选择掷币结果</option>${coinOptions}</select><span>${index + 1}. ${label}</span></label>`).join('')}
           </div>
           <div class="yijing-actions">
             <button type="submit" class="btn primary">生成卦象</button>

@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.10.0">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.12.0">
+  <link rel="stylesheet" href="styles.css?v=2.12.1">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -29,8 +29,8 @@
       AppTheme.apply(theme, window.matchMedia('(prefers-color-scheme: dark)').matches);
     })();
   </script>
-  <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.3.0">
-  <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.3.0">
+  <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.12.1">
+  <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.12.1">
 </head>
 <body>
   <!-- Lucide 图标许可见 Applexddd_图标许可_20261120_v1.0.md。 -->
@@ -151,8 +151,7 @@
                 <button id="event-open" class="btn" type="button">添加事件</button>
               </div>
               <h3 id="capture-heading" class="capture-heading">快速记日程</h3>
-              <label class="capture-source-label" for="capture-text">文字或通知内容</label>
-              <textarea id="capture-text" rows="3" maxlength="6000" placeholder="如：明天在图书馆开会"></textarea>
+              <label class="entry-field"><textarea id="capture-text" rows="3" maxlength="6000" placeholder="如：明天在图书馆开会"></textarea><span>文字或通知内容</span></label>
               <input id="capture-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
               <div class="capture-actions">
                 <button id="capture-pick-image" class="btn">添加图片</button>
@@ -339,7 +338,7 @@
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-account" tabindex="-1">账号</h1>
             <div class="account-heading-actions">
-              <input id="account-search" type="search" aria-label="按平台名称或账号搜索" placeholder="搜索账号" maxlength="120" autocomplete="off" hidden>
+              <label class="entry-field account-search-field"><input id="account-search" type="search" aria-label="搜索账号（按平台名称或账号）" placeholder=" " maxlength="120" autocomplete="off" hidden><span>搜索账号</span></label>
               <button id="account-search-toggle" class="icon-btn heading-action" type="button" aria-controls="account-search" aria-expanded="false" aria-label="搜索账号" title="搜索账号">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
               </button>
@@ -371,15 +370,15 @@
           </div>
         </section>
         <section class="menu-subview" data-subview="todo-detail" aria-labelledby="heading-todo-detail" hidden>
-          <header class="subview-heading todo-detail-heading">
+          <header class="subview-heading todo-detail-toolbar">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
-            <h1 id="heading-todo-detail" tabindex="-1"></h1>
             <div class="todo-detail-actions">
               <button id="todo-edit" class="icon-btn" data-open-panel="todo-form" type="button" aria-label="编辑待办" title="编辑待办"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-edit"></use></svg></button>
               <button id="todo-delete" class="icon-btn danger" type="button" aria-label="删除待办" title="删除待办"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-trash"></use></svg></button>
             </div>
           </header>
-          <section class="backup-card" aria-label="待办内容">
+          <h1 id="heading-todo-detail" class="todo-detail-title" tabindex="-1"></h1>
+          <section class="todo-detail-card" aria-label="待办内容">
             <p id="todo-legacy-details" class="todo-details" hidden></p>
             <ul id="todo-checklist" class="todo-checklist"></ul>
             <p id="todo-detail-feedback" class="life-feedback" role="status"></p>
@@ -391,8 +390,8 @@
             <h1 id="heading-todo-form" tabindex="-1">添加待办</h1>
           </header>
           <form id="todo-form" class="life-form backup-card">
-            <label>标题<input id="todo-title" type="text" maxlength="80" required></label>
-            <label id="todo-notes-label" hidden>备注<textarea id="todo-details" rows="3" maxlength="1000"></textarea></label>
+            <label class="entry-field"><input id="todo-title" type="text" maxlength="80" required placeholder=" "><span>标题</span></label>
+            <label id="todo-notes-label" class="entry-field" hidden><textarea id="todo-details" rows="3" maxlength="1000" placeholder=" "></textarea><span>备注</span></label>
             <fieldset class="todo-form-checklist" aria-labelledby="todo-items-title">
               <div class="todo-items-heading">
                 <span id="todo-items-title">待办事项</span>
@@ -493,11 +492,11 @@
           </header>
           <form id="translate-form" class="life-form backup-card">
             <div class="translate-languages">
-              <label>源语言<select id="translate-source"></select></label>
+              <label class="entry-field"><select id="translate-source"></select><span>源语言</span></label>
               <button id="translate-swap" class="btn" type="button" aria-label="交换源语言和目标语言"><span aria-hidden="true">⇄</span></button>
-              <label>目标语言<select id="translate-target"></select></label>
+              <label class="entry-field"><select id="translate-target"></select><span>目标语言</span></label>
             </div>
-            <label>原文<textarea id="translate-input" rows="4" maxlength="4000" required spellcheck="false" autocomplete="off" placeholder="输入要翻译的文字"></textarea></label>
+            <label class="entry-field"><textarea id="translate-input" rows="4" maxlength="4000" required spellcheck="false" autocomplete="off" placeholder="输入要翻译的文字"></textarea><span>原文</span></label>
             <div class="translate-actions">
               <span id="translate-length" class="life-hint"></span>
               <button class="btn primary" id="translate-submit" type="submit">翻译</button>
@@ -537,7 +536,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.12.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.12.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -552,8 +551,8 @@
               <span>更换头像</span>
             </button>
             <input id="profile-photo" type="file" accept="image/*" hidden>
-            <label>名字<input id="profile-name" type="text" maxlength="20" autocomplete="name" required></label>
-            <label>个性签名<input id="profile-tagline" type="text" maxlength="40"></label>
+            <label class="entry-field"><input id="profile-name" type="text" maxlength="20" autocomplete="name" required placeholder=" "><span>名字</span></label>
+            <label class="entry-field"><input id="profile-tagline" type="text" maxlength="40" placeholder=" "><span>个性签名</span></label>
             <button id="profile-save" class="btn primary" type="submit">保存资料</button>
             <p id="profile-feedback" class="life-feedback" role="status"></p>
           </form>
@@ -597,8 +596,11 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.12.0</h2>
+            <h2>MingJun 2.12.1</h2>
             <ul>
+              <li>日历卡片里的生日文字更大，日历与今日切换时高亮当前选项，待办用随主题配色的方形勾选框标记完成。</li>
+              <li>录入字段使用浮动标签与下划线动效。</li>
+              <li>待办标题在列表卡片内居中，按下卡片会显示玻璃光晕。详情标题移到操作栏下方，勾选区更紧凑。新增和编辑账号使用单列紧凑表单，动效颜色跟随主题。</li>
               <li>点击待办标题进入详情，可逐项勾选或编辑。新增待办支持用加号添加多项清单。</li>
               <li>快速记日程可识别相对日期并提取事项名称。翻译会显示加载和完成状态，屏幕左侧返回只退一级。</li>
               <li>添加待办会进入独立页面，可填写标题和待办事项。翻译页改为直接选择语言、输入原文并翻译。</li>
@@ -645,9 +647,8 @@
         <button id="weather-locate" class="btn" type="button">使用当前位置</button>
       </div>
       <form id="weather-region-search" class="weather-region-search" role="search">
-        <label for="weather-query" class="weather-region-label">搜索城市或区县</label>
         <div>
-          <input id="weather-query" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如上林县、东京">
+          <label class="entry-field"><input id="weather-query" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如上林县、东京"><span>搜索城市或区县</span></label>
           <button class="btn primary" type="submit">搜索</button>
         </div>
       </form>
@@ -693,24 +694,28 @@
         <button id="link-dialog-close" class="icon-btn" aria-label="关闭添加链接"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg></button>
       </div>
       <form id="link-form" class="life-form">
-        <label>名称<input id="link-title" type="text" placeholder="名称" maxlength="20" required></label>
-        <label>网址<input id="link-url" type="url" placeholder="https://" required></label>
+        <label class="entry-field"><input id="link-title" type="text" placeholder=" " maxlength="20" required><span>名称</span></label>
+        <label class="entry-field"><input id="link-url" type="url" placeholder="https://" required><span>网址</span></label>
         <p id="link-form-feedback" class="life-feedback" role="status"></p>
         <button type="submit" class="btn primary">保存链接</button>
       </form>
     </div>
   </dialog>
-  <dialog id="account-dialog" class="life-dialog" aria-labelledby="account-dialog-title">
+  <!--
+  From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/short-turtle-53
+  MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+  -->
+  <dialog id="account-dialog" class="life-dialog account-entry-dialog" aria-labelledby="account-dialog-title">
     <div class="life-dialog-body">
       <div class="life-dialog-header">
-        <h2 id="account-dialog-title">添加账号</h2>
+        <h2 id="account-dialog-title" class="account-entry-title">添加账号</h2>
         <button id="account-dialog-close" class="icon-btn" aria-label="关闭添加账号"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg></button>
       </div>
-      <form id="account-form" class="life-form" autocomplete="off">
-        <label>名称<input id="account-site" type="text" placeholder="如：微信" maxlength="30" required spellcheck="false"></label>
-        <label>账号<input id="account-user" type="text" placeholder="账号" maxlength="60" required spellcheck="false" autocorrect="off"></label>
-        <label>密码<input id="account-pass" type="text" placeholder="密码" maxlength="60" required autocomplete="off" spellcheck="false" autocorrect="off"></label>
-        <label>2FA 密钥（选填）<input id="account-secret" type="text" placeholder="谷歌验证器 Base32" maxlength="128" autocomplete="off" spellcheck="false"></label>
+      <form id="account-form" class="life-form account-entry-form" autocomplete="off">
+        <label class="entry-field"><input id="account-site" type="text" placeholder=" " maxlength="30" required spellcheck="false"><span>名称</span></label>
+        <label class="entry-field"><input id="account-user" type="text" placeholder=" " maxlength="60" required spellcheck="false" autocorrect="off"><span>账号</span></label>
+        <label class="entry-field"><input id="account-pass" type="text" placeholder=" " maxlength="60" required autocomplete="off" spellcheck="false" autocorrect="off"><span>密码</span></label>
+        <label class="entry-field"><input id="account-secret" type="text" placeholder=" " maxlength="128" autocomplete="off" spellcheck="false"><span>2FA 密钥（Base32，选填）</span></label>
         <p id="account-form-feedback" class="life-feedback" role="status"></p>
         <button id="account-save" type="submit" class="btn primary">保存账号</button>
       </form>
@@ -723,19 +728,19 @@
         <button id="life-entry-close" class="icon-btn" type="button" aria-label="关闭录入"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg></button>
       </div>
       <form id="birthday-form" class="life-form">
-        <label>好友姓名<input id="birthday-name" maxlength="40" required autocomplete="off"></label>
+        <label class="entry-field"><input id="birthday-name" maxlength="40" required autocomplete="off" placeholder=" "><span>好友姓名</span></label>
         <div class="life-form-row">
-          <label>农历月份<select id="birthday-month" required></select></label>
-          <label>农历日期<select id="birthday-day" required></select></label>
+          <label class="entry-field"><select id="birthday-month" required></select><span>农历月份</span></label>
+          <label class="entry-field"><select id="birthday-day" required></select><span>农历日期</span></label>
         </div>
         <label class="life-checkbox"><input id="birthday-leap" type="checkbox">这是闰月生日</label>
-        <label>备注（选填）<textarea id="birthday-note" maxlength="300" rows="2"></textarea></label>
+        <label class="entry-field"><textarea id="birthday-note" maxlength="300" rows="2" placeholder=" "></textarea><span>备注（选填）</span></label>
         <button type="submit" class="btn primary">保存生日</button>
       </form>
       <form id="event-form" class="life-form" hidden>
-        <label>事件名称<input id="event-title" maxlength="80" required autocomplete="off"></label>
-        <label>日期（公历）<input id="event-date" type="date" min="1901-01-01" max="2099-12-31" required></label>
-        <label>备注（选填）<textarea id="event-note" maxlength="300" rows="2"></textarea></label>
+        <label class="entry-field"><input id="event-title" maxlength="80" required autocomplete="off" placeholder=" "><span>事件名称</span></label>
+        <label class="entry-field"><input id="event-date" type="date" min="1901-01-01" max="2099-12-31" required><span>日期（公历）</span></label>
+        <label class="entry-field"><textarea id="event-note" maxlength="300" rows="2" placeholder=" "></textarea><span>备注（选填）</span></label>
         <button type="submit" class="btn primary">保存事件</button>
       </form>
       <p id="life-entry-feedback" class="life-feedback" role="status"></p>
@@ -793,8 +798,8 @@
         <button id="countdown-close" class="icon-btn" type="button" aria-label="关闭倒计时"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg></button>
       </div>
       <form id="countdown-form" class="life-form">
-        <label>事项名称<input id="countdown-name" maxlength="60" required autocomplete="off"></label>
-        <label>日期<input id="countdown-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label class="entry-field"><input id="countdown-name" maxlength="60" required autocomplete="off" placeholder=" "><span>事项名称</span></label>
+        <label class="entry-field"><input id="countdown-date" type="date" min="0001-01-01" max="9999-12-31" required><span>日期</span></label>
         <p id="countdown-error" class="life-feedback" role="status"></p>
         <button type="submit" class="btn primary">保存</button>
       </form>
@@ -805,9 +810,9 @@
   <script src="Applexddd_课表日期_20261119_v1.0.js?v=2.5.1"></script>
   <script src="Applexddd_课表导入_20261108_v1.0.js?v=2.9.0"></script>
   <script src="Applexddd_图片识别_20261108_v1.0.js?v=2.9.0"></script>
-  <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=2.10.0"></script>
+  <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=2.12.1"></script>
   <script src="Applexddd_日程识别_20261108_v1.0.js?v=2.12.0"></script>
-  <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=2.10.0"></script>
+  <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=2.12.1"></script>
   <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.10.0"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
@@ -822,10 +827,10 @@
   <script src="Applexddd_天气地区搜索_20261207_v1.0.js?v=2.9.0"></script>
   <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.10.0"></script>
   <script src="Applexddd_抽屉与确认弹窗_20261207_v1.0.js?v=2.10.0"></script>
-  <script src="app.js?v=2.12.0"></script>
+  <script src="app.js?v=2.12.1"></script>
   <script src="Applexddd_倒计时_20261208_v1.0.js?v=2.9.1"></script>
-  <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
-  <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
+  <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.12.1"></script>
+  <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.12.1"></script>
   <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.12.0"></script>
 </body>
 </html>
