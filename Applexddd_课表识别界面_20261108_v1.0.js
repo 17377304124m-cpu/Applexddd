@@ -139,7 +139,7 @@
               weeksText: ScheduleImport.formatRanges(group.weeks), room: group.room, time: course.time });
           });
         });
-        renderRows(); setBusy(false); dialog.showModal();
+        renderRows(); setBusy(false); AppDialogs.showModal(dialog);
       }
 
       function selectPhoto() {

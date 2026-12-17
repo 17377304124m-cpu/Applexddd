@@ -40,6 +40,7 @@
       feedback.textContent = '保存失败，请检查浏览器存储权限。';
       return false;
     }
+    status.textContent = '';
     render();
     return true;
   }
@@ -102,7 +103,6 @@
     }
     if (!await AppDialogs.confirmDelete('删除「' + record.name + '」？')) return;
     if (updateRecords(readRecords().filter(item => item.id !== id), status)) {
-      status.textContent = '倒计时已删除。';
       add.focus({ preventScroll: true });
     }
   });
@@ -125,7 +125,6 @@
     else records[index] = { id: editingId, name, date };
     if (!updateRecords(records, error)) return;
     dialog.close();
-    status.textContent = editingId ? '倒计时已更新。' : '倒计时已添加。';
     const edited = [...list.children].find(row => row.dataset.countdownId === editingId);
     (edited?.querySelector('[data-countdown-edit]') || add).focus({ preventScroll: true });
   });

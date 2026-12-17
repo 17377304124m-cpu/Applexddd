@@ -4,7 +4,6 @@
   const forecast = window.MingJunWeatherForecast;
   const regionsApi = window.MingJunWeatherRegions;
   const byId = id => document.getElementById(id);
-  const home = byId('page-info');
   const detail = byId('page-weather');
   const stamp = byId('weather-stamp');
   const temperature = byId('weather-temperature');
@@ -275,26 +274,13 @@
     regionTabs.querySelector('[aria-pressed="true"]').focus();
   });
 
-  stamp.addEventListener('click', () => {
-    home.classList.remove('active');
-    detail.hidden = false;
-    detail.classList.add('active');
+  function openDetail() {
     renderRegions();
     syncForecastView();
-    window.scrollTo(0, 0);
     detail.querySelector('h1').focus({ preventScroll: true });
     void refresh();
-  });
-  byId('weather-detail-back').addEventListener('click', () => {
-    detail.classList.remove('active');
-    detail.hidden = true;
-    home.classList.add('active');
-    window.scrollTo(0, 0);
-    stamp.focus({ preventScroll: true });
-  });
-  document.querySelector('.tabbar').addEventListener('click', event => {
-    if (event.target.closest('.tab') && !detail.hidden) detail.hidden = true;
-  });
+  }
+  window.MingJunWeatherView = { open: openDetail };
 
   function matchingId(item) {
     const inDefaultRegion = item.name === defaultRegion.name &&
@@ -324,7 +310,7 @@
     apply.textContent = pending.size ? '添加所选（' + pending.size + '）' : '添加所选';
   }
 
-  openRegion.addEventListener('click', () => dialog.showModal());
+  openRegion.addEventListener('click', () => AppDialogs.showModal(dialog));
   byId('weather-region-close').addEventListener('click', () => dialog.close());
   byId('weather-default').addEventListener('click', () => {
     selectRegion(defaultRegion);

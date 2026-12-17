@@ -61,6 +61,12 @@
     dismissOnBackdrop(dialog, () => { if (dialog.classList.contains('bottom-sheet')) dialog.close(); });
   }
 
+  function showModal(dialog) {
+    if (dialog.open) return;
+    dialog.showModal();
+    dialog.dispatchEvent(new Event('app-dialog-open', { bubbles: true }));
+  }
+
   function openForm(dialog, create) {
     if (dialog.open) return false;
     dialog.classList.toggle('bottom-sheet', create);
@@ -69,10 +75,10 @@
       const heading = dialog.querySelector('.life-dialog-header h2');
       heading.tabIndex = -1;
       heading.setAttribute('autofocus', '');
-      dialog.showModal();
+      showModal(dialog);
       heading.removeAttribute('autofocus');
     } else {
-      dialog.showModal();
+      showModal(dialog);
     }
     return true;
   }
@@ -89,7 +95,7 @@
     confirmDetails.textContent = details;
     return new Promise(resolve => {
       settleConfirmation = resolve;
-      confirmDialog.showModal();
+      showModal(confirmDialog);
       cancelButton.focus({ preventScroll: true });
     });
   }
@@ -102,5 +108,5 @@
   });
   dismissOnBackdrop(confirmDialog, () => finishConfirmation(false));
 
-  window.AppDialogs = { openForm, confirmDelete };
+  window.AppDialogs = { showModal, openForm, confirmDelete };
 })();

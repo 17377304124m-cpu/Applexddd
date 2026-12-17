@@ -53,6 +53,18 @@ test('拒绝非法待办完成时间，不破坏归档时间计算', () => {
   }
 });
 
+test('待办标题和多行事项随备份往返，兼容只有文本的旧记录', () => {
+  const source = data();
+  source.todos[0].details = '汇总课程\n检查上课地点';
+  const parsed = api().parse(JSON.stringify(api().create(source, exportedAt)));
+  const store = memoryStorage();
+  api().restore(store, parsed);
+  assert.deepEqual(JSON.parse(store.getItem('todos')), source.todos);
+
+  source.todos[0].details = { invalid: true };
+  assert.throws(() => api().create(source, exportedAt), /待办/);
+});
+
 function envelope(changes = {}) {
   return { format: 'Applexddd.backup', version: 1, exportedAt, data: legacyData(), ...changes };
 }

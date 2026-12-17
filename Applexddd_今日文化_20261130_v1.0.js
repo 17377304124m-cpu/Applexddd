@@ -117,11 +117,49 @@
   const firstDay = Date.UTC(2026, 10, 30);
   const dayMs = 24 * 60 * 60 * 1000;
 
+  function nextRandom(state) {
+    return (Math.imul(state, 1664525) + 1013904223) >>> 0;
+  }
+
+  function pickDaily(entries, offset, seed) {
+    const count = entries.length;
+    const round = Math.floor(offset / count);
+    const position = offset - round * count;
+    const midpoint = Math.floor(count / 2);
+
+    function lastIndex(cycle) {
+      // 轮末从两组条目交替抽取，保证相邻轮次的完整顺序不同。
+      const even = cycle % 2 === 0;
+      const start = even ? 0 : midpoint;
+      const size = even ? midpoint : count - midpoint;
+      const state = nextRandom(Math.imul(cycle, 0x9e3779b9) + seed);
+      return start + Math.floor(state / 2 ** 32 * size);
+    }
+
+    const last = lastIndex(round);
+    if (position === count - 1) return entries[last];
+
+    const order = entries.filter((_, index) => index !== last);
+    let state = Math.imul(round, 0x9e3779b9) + seed;
+    for (let index = order.length - 1; index > 0; index--) {
+      state = nextRandom(state);
+      const swap = Math.floor(state / 2 ** 32 * (index + 1));
+      [order[index], order[swap]] = [order[swap], order[index]];
+    }
+    if (order[0] === entries[lastIndex(round - 1)]) {
+      [order[0], order[1]] = [order[1], order[0]];
+    }
+    return order[position];
+  }
+
   function forDate(date = new Date()) {
     const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
     const offset = (day - firstDay) / dayMs;
-    const pick = entries => entries[((offset % entries.length) + entries.length) % entries.length];
-    return { poem: pick(poems), place: pick(places), song: pick(songs) };
+    return {
+      poem: pickDaily(poems, offset, 0x6f21df51),
+      place: pickDaily(places, offset, 0x3e9a30b7),
+      song: pickDaily(songs, offset, 0xb9d360f3)
+    };
   }
 
   function libraryEntries() {

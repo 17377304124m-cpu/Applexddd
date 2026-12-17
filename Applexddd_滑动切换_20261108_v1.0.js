@@ -15,7 +15,7 @@
     boundScopes.add(scope);
     var gesture = null;
     var suppressClickUntil = 0;
-    var edge = options.edge ?? 24;
+    var edge = 24;
 
     function hasSelection() {
       var selection = root.getSelection();
@@ -29,7 +29,9 @@
       var target = event.target;
       if (target.closest('[data-reordering="true"]') || (options.excluded && target.closest(options.excluded))) return;
       var touch = event.touches[0];
-      if (touch.clientX <= edge || touch.clientX >= root.innerWidth - edge) return;
+      if (options.backGesture) {
+        if (touch.clientX <= 8 || touch.clientX > edge) return;
+      } else if (touch.clientX <= edge || touch.clientX >= root.innerWidth - edge) return;
       var interactive = target.closest(controls);
       if (interactive && !(options.allowed && interactive.closest(options.allowed))) return;
       gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, target: target, started: Date.now(), horizontal: false };
@@ -40,7 +42,12 @@
       if (event.touches.length !== 1 || hasSelection()) { gesture = null; return; }
       var touch = event.touches[0];
       if (touch.identifier !== gesture.id) { gesture = null; return; }
-      var dx = Math.abs(touch.clientX - gesture.x);
+      var movementX = touch.clientX - gesture.x;
+      if (options.backGesture && (movementX < -10 || (!gesture.horizontal && !event.cancelable))) {
+        gesture = null;
+        return;
+      }
+      var dx = Math.abs(movementX);
       var dy = Math.abs(touch.clientY - gesture.y);
       if (!gesture.horizontal && dy > 10 && dy >= dx) { gesture = null; return; }
       if (dx > (options.lockDistance ?? 14) && dx >= dy * 1.6) gesture.horizontal = true;
@@ -53,8 +60,8 @@
       if (!current || event.touches.length || hasSelection()) return;
       var touch = Array.from(event.changedTouches).filter(function (item) { return item.identifier === current.id; })[0];
       if (!touch) return;
-      var direction = getSwipeDirection(touch.clientX - current.x, touch.clientY - current.y, Date.now() - current.started,
-        options.minimumDistance?.(current.target));
+      var direction = getSwipeDirection(touch.clientX - current.x, touch.clientY - current.y, Date.now() - current.started);
+      if (options.backGesture && (!current.horizontal || direction !== -1 || !options.enabled())) return;
       if (current.horizontal || direction) suppressClickUntil = Date.now() + 550;
       if (direction) onSwipe(direction, current.target);
     }, { passive: true });
@@ -69,87 +76,17 @@
     }, true);
   }
 
-  function bindTask(scope, openHistory) {
-    bindTouch(scope, function (direction) {
-      if (direction > 0) openHistory();
-      else root.document.querySelector('.tab[data-page="info"]').click();
-    }, {
-      allowed: '#p-open-history',
-      excluded: pageExclusions + ', .p-message-form, .p-model-controls',
-      enabled: function () { return scope.classList.contains('active') && !scope.classList.contains('p-keyboard-open'); },
-      lockDistance: 8
-    });
-  }
-
-  function bindHistory(dialog, handlers) {
-    if (!dialog || boundScopes.has(dialog)) return;
-    var historyControls = '.p-history-item, .p-history-edge, .p-history-return, .p-history-new';
-    var gesture = null;
-    var suppressClickUntil = 0;
-
-    function distance(target) {
-      return target.closest('.p-history-edge') ? 24 : 48;
+  function init(navigation) {
+    if (navigation) {
+      bindTouch(root.document, navigation.goBack, {
+        backGesture: true,
+        enabled: navigation.canGoBack,
+        allowed: 'button, a',
+        excluded: '.sheet-grip, [data-swipe-ignore]'
+      });
     }
-
-    function handleSwipe(direction, target, isTouch) {
-      if (direction < 0) handlers.close();
-      else if (direction > 0) {
-        var row = target.closest('.p-history-item')?.closest('.p-history-row');
-        if (row) handlers.reveal(row, true);
-        else if (isTouch) handlers.next?.();
-      }
-    }
-
-    bindTouch(dialog, function (direction, target) { handleSwipe(direction, target, true); },
-      { allowed: historyControls, edge: 8, lockDistance: 8, minimumDistance: distance });
-
-    dialog.addEventListener('pointerdown', function (event) {
-      if (event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return;
-      gesture = null;
-      suppressClickUntil = 0;
-      var target = event.target;
-      if (!target.closest(historyControls) && target.closest(controls)) return;
-      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, target: target, started: Date.now(), horizontal: false };
-    });
-
-    dialog.addEventListener('pointermove', function (event) {
-      if (!gesture || event.pointerId !== gesture.id) return;
-      if (event.pointerType === 'mouse' && !event.buttons) { gesture = null; return; }
-      var dx = Math.abs(event.clientX - gesture.x);
-      var dy = Math.abs(event.clientY - gesture.y);
-      if (!gesture.horizontal) {
-        if (dy > 10 && dy >= dx) { gesture = null; return; }
-        if (dx <= 14 || dx < dy * 1.6) return;
-        gesture.horizontal = true;
-        if (event.pointerType === 'mouse') dialog.setPointerCapture(event.pointerId);
-      }
-    });
-
-    dialog.addEventListener('pointerup', function (event) {
-      if (!gesture || event.pointerId !== gesture.id) return;
-      var current = gesture;
-      gesture = null;
-      var direction = getSwipeDirection(event.clientX - current.x, event.clientY - current.y, Date.now() - current.started,
-        distance(current.target));
-      if (current.horizontal || direction) suppressClickUntil = Date.now() + 550;
-      handleSwipe(direction, current.target);
-    });
-
-    dialog.addEventListener('pointercancel', function (event) {
-      if (gesture && event.pointerId === gesture.id) gesture = null;
-    });
-    dialog.addEventListener('click', function (event) {
-      if (event.isTrusted && event.detail > 0 && Date.now() < suppressClickUntil) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }, true);
-  }
-
-  function init() {
     var tabs = Array.from(root.document.querySelectorAll('.tabbar .tab[data-page]'));
     tabs.forEach(function (tab, index) {
-      if (tab.dataset.page === 'task') return;
       var page = root.document.querySelector('#page-' + tab.dataset.page);
       bindTouch(page, function (direction) {
         var next = tabs[index + direction];
@@ -157,7 +94,7 @@
       }, {
         allowed: '[data-open-panel]',
         excluded: pageExclusions,
-        enabled: function () { return page.classList.contains('active'); },
+        enabled: function () { return page.classList.contains('active') && !page.querySelector('[data-subview]:not([hidden])'); },
         lockDistance: 8
       });
     });
@@ -166,7 +103,7 @@
     }, { allowed: '.calendar-day', lockDistance: 8 });
   }
 
-  var api = { init: init, bindTask: bindTask, bindHistory: bindHistory, getSwipeDirection: getSwipeDirection };
+  var api = { init: init, getSwipeDirection: getSwipeDirection };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MobileSwipes = api;
 })(typeof window === 'object' ? window : globalThis);

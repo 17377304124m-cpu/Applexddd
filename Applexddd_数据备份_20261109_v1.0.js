@@ -87,6 +87,7 @@
     });
     items(data.todos, '待办', function (todo) {
       check(text(todo.text, true) && typeof todo.done === 'boolean', '待办');
+      check(todo.details === undefined || text(todo.details), '待办事项');
       check(todo.completedAt === undefined || validTimestamp(todo.completedAt), '待办完成时间');
     });
     check(integer(data.scheduleWeek, 1, 60), '课表周次');
@@ -180,7 +181,7 @@
     return {
       profile: pick(data.profile, ['name', 'tagline', 'bio', 'avatar']),
       links: data.links.map(function (entry) { return pick(entry, ['title', 'url']); }),
-      todos: data.todos.map(function (entry) { return pick(entry, ['text', 'done', 'completedAt']); }),
+      todos: data.todos.map(function (entry) { return pick(entry, ['text', 'details', 'done', 'completedAt']); }),
       scheduleWeek: data.scheduleWeek,
       accounts: data.accounts.map(function (entry) { return pick(entry, ['site', 'user', 'pass', 'secret']); }),
       birthdays: data.birthdays.map(function (entry) { return pick(entry, ['id', 'name', 'month', 'day', 'leap', 'note']); }),

@@ -75,7 +75,7 @@
         rows = EventCaptureParser.parse(text, reference);
         renderRows();
         $('#capture-review-status').textContent = !rows.length ? '未识别出具体日程，可点“添加一条”补充。' : rows.some(function (row) { return !row.date; }) ? '部分内容没有明确日期，请补齐后加入日历。' : '请核对事项和日期。';
-        dialog.showModal();
+        AppDialogs.showModal(dialog);
       }
 
       $('#capture-analyze').addEventListener('click', openReview);

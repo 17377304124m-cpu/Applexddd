@@ -11,28 +11,46 @@
     var confirmButton = document.getElementById('backup-confirm');
     var pending = null;
     var restoring = false;
+    var downloadCount = 0;
 
-    exportButton.addEventListener('click', function () {
+    exportButton.addEventListener('click', async function () {
       feedback.textContent = '';
-      var url;
-      var anchor;
+      exportButton.disabled = true;
       try {
         var now = new Date();
         var backup = DataBackup.create(options.getData(), now.toISOString());
-        var blob = new Blob([JSON.stringify(backup)], { type: 'application/json;charset=utf-8' });
-        url = URL.createObjectURL(blob);
         var day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('');
-        anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'Applexddd_数据备份_' + day + '_v' + backup.version + '.0.json';
-        document.body.appendChild(anchor);
-        anchor.click();
-        feedback.textContent = '备份文件已生成，请保存到“文件”或其他安全位置。';
+        var filename = 'Applexddd_数据备份_' + day + '_v' + backup.version + '.0.json';
+        var content = JSON.stringify(backup);
+        var file = new File([content], filename, { type: 'application/json' });
+        var shareData = { files: [file] };
+        if (navigator.canShare?.(shareData)) {
+          await navigator.share(shareData);
+          feedback.textContent = '备份文件已交给系统处理。';
+        } else {
+          // 即使浏览器忽略 download，备份也只会进入隐藏框架。
+          var frame = document.createElement('iframe');
+          frame.hidden = true;
+          frame.name = 'mingjun-backup-' + ++downloadCount;
+          frame.setAttribute('sandbox', 'allow-downloads');
+          var url = URL.createObjectURL(new Blob([content], { type: 'application/octet-stream' }));
+          var anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = filename;
+          anchor.target = frame.name;
+          document.body.append(frame, anchor);
+          try {
+            anchor.click();
+            feedback.textContent = '已请求下载备份文件。';
+          } finally {
+            anchor.remove();
+            setTimeout(function () { frame.remove(); URL.revokeObjectURL(url); }, 60000);
+          }
+        }
       } catch (error) {
-        feedback.textContent = '导出失败，请确认本地数据完整后重试。';
+        if (error.name !== 'AbortError') feedback.textContent = '导出失败，请确认本地数据完整后重试。';
       } finally {
-        if (anchor) anchor.remove();
-        if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        exportButton.disabled = false;
       }
     });
 
@@ -99,7 +117,7 @@
         if (pending.version === 1) replaceHint = '这是第 1 版备份。确认后将替换上方列出的数据，保留本机账单、资料库、记忆、聊天记录和主题。';
         document.getElementById('backup-replace-hint').textContent = replaceHint;
         confirmButton.disabled = false;
-        dialog.showModal();
+        AppDialogs.showModal(dialog);
         document.getElementById('backup-cancel').focus();
       } catch (error) {
         pending = null;

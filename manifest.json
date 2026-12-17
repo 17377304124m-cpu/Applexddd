@@ -1,7 +1,7 @@
 {
   "name": "MingJun",
   "short_name": "MingJun",
-  "description": "小P 对话、日历、课表、待办和个人资料。",
+  "description": "日历、课表、待办和个人资料。",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f7f7f7",
