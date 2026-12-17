@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.10.0">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.11.0">
+  <link rel="stylesheet" href="styles.css?v=2.12.0">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -357,7 +357,7 @@
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-todo" tabindex="-1">待办</h1>
-            <button id="todo-add" type="button" class="icon-btn heading-action subview-action" data-open-panel="todo-add" title="添加待办" aria-label="添加待办" aria-controls="todo-add-page">
+            <button id="todo-add" type="button" class="icon-btn heading-action subview-action" data-open-panel="todo-form" title="添加待办" aria-label="添加待办" aria-controls="todo-form-page">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg>
             </button>
           </header>
@@ -370,14 +370,36 @@
           </details>
           </div>
         </section>
-        <section id="todo-add-page" class="menu-subview" data-subview="todo-add" aria-labelledby="heading-todo-add" hidden>
+        <section class="menu-subview" data-subview="todo-detail" aria-labelledby="heading-todo-detail" hidden>
+          <header class="subview-heading todo-detail-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-todo-detail" tabindex="-1"></h1>
+            <div class="todo-detail-actions">
+              <button id="todo-edit" class="icon-btn" data-open-panel="todo-form" type="button" aria-label="编辑待办" title="编辑待办"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-edit"></use></svg></button>
+              <button id="todo-delete" class="icon-btn danger" type="button" aria-label="删除待办" title="删除待办"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-trash"></use></svg></button>
+            </div>
+          </header>
+          <section class="backup-card" aria-label="待办内容">
+            <p id="todo-legacy-details" class="todo-details" hidden></p>
+            <ul id="todo-checklist" class="todo-checklist"></ul>
+            <p id="todo-detail-feedback" class="life-feedback" role="status"></p>
+          </section>
+        </section>
+        <section id="todo-form-page" class="menu-subview" data-subview="todo-form" aria-labelledby="heading-todo-form" hidden>
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
-            <h1 id="heading-todo-add" tabindex="-1">添加待办</h1>
+            <h1 id="heading-todo-form" tabindex="-1">添加待办</h1>
           </header>
           <form id="todo-form" class="life-form backup-card">
             <label>标题<input id="todo-title" type="text" maxlength="80" required></label>
-            <label>待办事项（选填）<textarea id="todo-details" rows="5" maxlength="1000"></textarea></label>
+            <label id="todo-notes-label" hidden>备注<textarea id="todo-details" rows="3" maxlength="1000"></textarea></label>
+            <fieldset class="todo-form-checklist" aria-labelledby="todo-items-title">
+              <div class="todo-items-heading">
+                <span id="todo-items-title">待办事项</span>
+                <button class="icon-btn" id="todo-item-add" type="button" aria-label="添加待办事项" title="添加待办事项"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-plus"></use></svg></button>
+              </div>
+              <ul id="todo-item-inputs" class="todo-checklist"></ul>
+            </fieldset>
             <p id="todo-add-feedback" class="life-feedback" role="status"></p>
             <button type="submit" class="btn primary">保存待办</button>
           </form>
@@ -472,7 +494,7 @@
           <form id="translate-form" class="life-form backup-card">
             <div class="translate-languages">
               <label>源语言<select id="translate-source"></select></label>
-              <button id="translate-swap" class="btn" type="button" aria-label="交换源语言和目标语言">⇄</button>
+              <button id="translate-swap" class="btn" type="button" aria-label="交换源语言和目标语言"><span aria-hidden="true">⇄</span></button>
               <label>目标语言<select id="translate-target"></select></label>
             </div>
             <label>原文<textarea id="translate-input" rows="4" maxlength="4000" required spellcheck="false" autocomplete="off" placeholder="输入要翻译的文字"></textarea></label>
@@ -480,7 +502,11 @@
               <span id="translate-length" class="life-hint"></span>
               <button class="btn primary" id="translate-submit" type="submit">翻译</button>
             </div>
-            <p id="translate-status" class="life-feedback" role="status"></p>
+            <p id="translate-status" class="life-feedback" role="status" aria-atomic="true">
+              <span class="translate-spinner" aria-hidden="true"></span>
+              <span class="action-check translate-done" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#mj-icon-check"></use></svg></span>
+              <span id="translate-status-text"></span>
+            </p>
             <label>译文<textarea id="translate-output" rows="4" readonly spellcheck="false"></textarea></label>
             <div class="translate-actions">
               <button id="translate-copy" class="btn" type="button" disabled>复制译文</button>
@@ -511,7 +537,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.11.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.12.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -571,8 +597,10 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.11.0</h2>
+            <h2>MingJun 2.12.0</h2>
             <ul>
+              <li>点击待办标题进入详情，可逐项勾选或编辑。新增待办支持用加号添加多项清单。</li>
+              <li>快速记日程可识别相对日期并提取事项名称。翻译会显示加载和完成状态，屏幕左侧返回只退一级。</li>
               <li>添加待办会进入独立页面，可填写标题和待办事项。翻译页改为直接选择语言、输入原文并翻译。</li>
               <li>底栏保留信息、工具和我的。从屏幕左边缘向右滑可返回上一页，备份从系统分享或文件下载导出。</li>
               <li>日历保存事件后关闭录入窗口并显示成功提示。每日诗词、地域和歌曲每轮换一个顺序。</li>
@@ -778,15 +806,15 @@
   <script src="Applexddd_课表导入_20261108_v1.0.js?v=2.9.0"></script>
   <script src="Applexddd_图片识别_20261108_v1.0.js?v=2.9.0"></script>
   <script src="Applexddd_课表识别界面_20261108_v1.0.js?v=2.10.0"></script>
-  <script src="Applexddd_日程识别_20261108_v1.0.js?v=1.15"></script>
+  <script src="Applexddd_日程识别_20261108_v1.0.js?v=2.12.0"></script>
   <script src="Applexddd_快速日程界面_20261108_v1.0.js?v=2.10.0"></script>
   <script src="Applexddd_滑动切换_20261108_v1.0.js?v=2.10.0"></script>
   <script src="Applexddd_链接排序_20261109_v1.0.js"></script>
   <script src="Applexddd_固定视口_20261109_v1.0.js"></script>
   <script src="Applexddd_账单数据_20261201_v1.0.js"></script>
-  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.11.0"></script>
+  <script src="Applexddd_数据备份_20261109_v1.0.js?v=2.12.0"></script>
   <script src="Applexddd_备份界面_20261109_v1.0.js?v=2.10.0"></script>
-  <script src="Applexddd_待办管理_20261119_v1.0.js"></script>
+  <script src="Applexddd_待办管理_20261119_v1.0.js?v=2.12.0"></script>
   <script src="Applexddd_历史上的今日_20261130_v1.0.js?v=2.2.0"></script>
   <script src="Applexddd_黄历释义_20261130_v1.0.js"></script>
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.10.0"></script>
@@ -794,10 +822,10 @@
   <script src="Applexddd_天气地区搜索_20261207_v1.0.js?v=2.9.0"></script>
   <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.10.0"></script>
   <script src="Applexddd_抽屉与确认弹窗_20261207_v1.0.js?v=2.10.0"></script>
-  <script src="app.js?v=2.11.0"></script>
+  <script src="app.js?v=2.12.0"></script>
   <script src="Applexddd_倒计时_20261208_v1.0.js?v=2.9.1"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.3.0"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.3.0"></script>
-  <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.11.0"></script>
+  <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.12.0"></script>
 </body>
 </html>

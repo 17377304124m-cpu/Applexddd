@@ -7,11 +7,16 @@
     return !isNaN(date.getTime()) && date.toISOString().slice(0, 19) === value.slice(0, 19);
   }
 
-  function normalize(todos, nowISO) {
+  function normalize(todos, nowISO, createId) {
     var pending = [];
     var completed = [];
+    var ids = new Set();
     todos.forEach(function (todo) {
       var item = Object.assign({}, todo);
+      if (createId) {
+        if (typeof item.id !== 'string' || !item.id.trim() || ids.has(item.id)) item.id = createId();
+        ids.add(item.id);
+      }
       if (item.done) {
         if (!validTimestamp(item.completedAt)) item.completedAt = nowISO;
         completed.push(item);
@@ -37,6 +42,14 @@
     return result;
   }
 
+  function updateChecklist(todos, index, items, nowISO) {
+    var result = todos.slice();
+    var todo = result[index];
+    result[index] = Object.assign({}, todo, { items: items });
+    var complete = items.length > 0 && items.every(function (item) { return item.done; });
+    return todo.done === complete ? result : toggle(result, index, nowISO);
+  }
+
   function partition(todos, nowISO) {
     var active = [];
     var archived = [];
@@ -51,7 +64,7 @@
     return { active: active, archived: archived };
   }
 
-  var api = { normalize: normalize, toggle: toggle, partition: partition };
+  var api = { normalize: normalize, toggle: toggle, updateChecklist: updateChecklist, partition: partition };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.TodoManager = api;
 })(typeof window === 'object' ? window : globalThis);

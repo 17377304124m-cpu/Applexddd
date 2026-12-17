@@ -165,3 +165,27 @@ test('浏览器脚本以TodoManager公开同样的操作', () => {
   assert.equal(output[0].completedAt, now);
   assert.equal(context.window.TodoManager.partition(output, '2026-11-26T12:00:00.000Z').archived.length, 1);
 });
+
+test('给旧待办分配稳定标识，重复标识单独修复', () => {
+  const input = [{ text: '同名任务', done: false }, { id: 'keep', text: '甲', done: false },
+    { id: 'keep', text: '乙', done: false }];
+  let sequence = 0;
+  const createId = () => 'new-' + ++sequence;
+  const identified = todos.normalize(input, now, createId);
+  assert.deepEqual(identified.map(todo => todo.id), ['new-1', 'keep', 'new-2']);
+  assert.deepEqual(todos.normalize(identified, now, createId), identified);
+  assert.equal(input[0].id, undefined);
+});
+
+test('全部事项勾选后才完成待办，取消一个事项重新打开待办', () => {
+  const pending = { text: '办理手续', done: false };
+  const other = { text: '购票', done: false };
+  const partial = [{ text: '准备材料', done: true }, { text: '提交', done: false }];
+  const tracked = todos.updateChecklist([pending, other], 0, partial, now);
+  assert.equal(tracked[0].done, false);
+  const full = partial.map(item => ({ ...item, done: true }));
+  const completed = todos.updateChecklist(tracked, 0, full, now);
+  assert.deepEqual(completed, [other, { ...pending, items: full, done: true, completedAt: now }]);
+  const reopened = todos.updateChecklist(completed, 1, partial, now);
+  assert.deepEqual(reopened, [{ ...pending, items: partial }, other]);
+});

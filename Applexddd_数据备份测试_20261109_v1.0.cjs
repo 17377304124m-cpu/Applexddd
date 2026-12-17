@@ -65,6 +65,19 @@ test('待办标题和多行事项随备份往返，兼容只有文本的旧记�
   assert.throws(() => api().create(source, exportedAt), /待办/);
 });
 
+test('待办清单和勾选状态随备份保留，清单拒绝无效事项', () => {
+  const source = data();
+  source.todos.push({ id: 'todo-checklist', text: '出门', done: false, items: [
+    { text: '带钥匙', done: true }, { text: '带水', done: false }
+  ] });
+  const parsed = api().parse(JSON.stringify(api().create(source, exportedAt)));
+  const store = memoryStorage();
+  api().restore(store, parsed);
+  assert.deepEqual(JSON.parse(store.getItem('todos')), source.todos);
+  source.todos.at(-1).items[0].done = 'yes';
+  assert.throws(() => api().create(source, exportedAt), /待办事项/);
+});
+
 function envelope(changes = {}) {
   return { format: 'Applexddd.backup', version: 1, exportedAt, data: legacyData(), ...changes };
 }

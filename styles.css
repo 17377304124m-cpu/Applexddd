@@ -405,8 +405,9 @@ textarea { resize: vertical; }
 .calendar-events { color: var(--muted); font-size: 13px; margin-top: 9px; line-height: 1.6; }
 .calendar-status { color: var(--warm); font-size: 12px; margin-top: 4px; }
 .calendar-festivals { display: grid; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); list-style: none; }
-.calendar-festivals h3 { color: var(--forest); font-size: 14px; }
-.calendar-festivals p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.calendar-festivals h3, .day-events h3 { font-size: 14px; }
+.calendar-festivals h3 { color: var(--forest); }
+.calendar-festivals p, .day-events p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
 .calendar-history-story { display: grid; gap: 5px; }
 .calendar-history-year { color: var(--warm); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .calendar-history-story h3 { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
@@ -445,9 +446,9 @@ textarea { resize: vertical; }
   border-top: 1px solid var(--line);
 }
 .day-events li:last-child { padding-bottom: 0; }
-.day-events h3 { font-size: 13px; color: var(--warm); font-weight: 600; overflow-wrap: anywhere; }
-.day-events p { font-size: 12px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
-.calendar-record-delete { padding-inline: 10px; color: var(--danger); font-size: 13px; }
+.day-events h3 { color: var(--warm); font-weight: 600; overflow-wrap: anywhere; }
+.day-events p { white-space: pre-wrap; }
+.calendar-record-delete { border-color: transparent; color: var(--danger); }
 [hidden] { display: none !important; }
 .life-dialog { width: calc(100% - 24px); max-width: 460px; max-height: 86vh; margin: auto; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); color: var(--ink); }
 .life-dialog::backdrop { background: #0008; }
@@ -636,20 +637,29 @@ textarea { resize: vertical; }
 .item .item-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .item.done .item-text { color: var(--muted); text-decoration: line-through; }
 .item .check-btn { color: var(--accent); }
-.todo-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); row-gap: 0; align-items: start; padding-block: 10px 6px; }
-.todo-item .check-btn { grid-column: 1; grid-row: 1; border-radius: 50%; }
-.todo-copy { grid-column: 2; grid-row: 1; align-self: center; min-width: 0; }
-.todo-copy .item-text { font-size: clamp(18px, 2.4vw, 20px); line-height: 1.45; }
-.todo-details { margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.todo-row-actions { grid-column: 2; grid-row: 2; display: flex; justify-content: flex-end; gap: 2px; }
-.todo-row-actions .icon-btn { position: relative; isolation: isolate; border: 0; background: transparent; box-shadow: none; }
-.todo-row-actions .icon-btn::before { content: ""; position: absolute; inset: 7px; z-index: -1; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); pointer-events: none; }
-.todo-row-actions .icon-btn svg { width: 15px; height: 15px; }
-.todo-row-edit { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
-.todo-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.todo-card { width: 100%; min-height: 56px; text-align: start; cursor: pointer; }
+.todo-card .item-text { font-size: clamp(17px, 2.4vw, 20px); line-height: 1.45; }
+.todo-card svg { display: block; width: 16px; height: 16px; color: var(--muted); }
+.todo-detail-heading h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.todo-detail-actions { display: flex; flex: 0 0 auto; gap: 4px; }
+.todo-details { margin-bottom: 10px; color: var(--muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.todo-form-checklist { min-width: 0; margin: 0; padding: 0; border: 0; }
+.todo-items-heading { display: flex; justify-content: space-between; align-items: center; }
+.todo-checklist { display: grid; gap: 6px; padding: 0; list-style: none; }
+.todo-check, .life-form .todo-check { position: relative; display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.todo-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.todo-check-mark { display: grid; flex: 0 0 24px; width: 24px; height: 24px; place-items: center; border: 1.5px solid var(--focus-line); border-radius: 50%; }
+.todo-check-mark svg { width: 16px; height: 16px; visibility: hidden; }
+.todo-check input:checked + .todo-check-mark { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
+.todo-check input:checked + .todo-check-mark svg { visibility: visible; }
+.todo-check input:focus-visible + .todo-check-mark { outline: 2px solid var(--focus-line); outline-offset: 3px; }
+.todo-check-text { font-size: 16px; overflow-wrap: anywhere; }
+.todo-edit-item { display: grid; grid-template-columns: 32px minmax(0, 1fr) 44px; align-items: center; gap: 6px; }
+.todo-edit-item .todo-check { justify-content: center; }
+.todo-edit-item input.todo-item-text { width: 100%; min-width: 0; }
 .todo-archive { margin-top: 16px; }
 .todo-archive summary { min-height: 44px; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
-#todo-feedback:empty, #todo-add-feedback:empty { display: none; }
+#todo-feedback:empty, #todo-add-feedback:empty, #todo-detail-feedback:empty { display: none; }
 .list-empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px 12px; text-align: center; color: var(--muted); font-size: 14px; }
 #account-list .list-empty { grid-column: 1 / -1; }
 
@@ -881,8 +891,6 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
 .calendar-day { transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; }
 .life-dialog[open] { animation: dialog-enter 200ms ease-out; }
 .life-dialog[open]::backdrop { animation: backdrop-enter 200ms ease-out; }
-#todo-list > .item.done .check-btn { background: var(--accent-soft); }
-#todo-archive-list > .item.done .check-btn { background: var(--accent-soft); }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:active, :disabled), .icon-btn:hover:not(:active, :disabled) { transform: translateY(-1px); box-shadow: 0 2px 7px #0002; }
   .menu-row:hover:not(.is-card-pressed) { border-color: var(--line); }
@@ -909,10 +917,18 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
 
 /* ---------- 翻译 ---------- */
 .translate-languages { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
-#translate-form select { min-height: 44px; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
+.translate-languages :is(select, #translate-swap) { height: 44px; }
+#translate-form select { width: 100%; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
+#translate-swap { display: grid; place-items: center; width: 44px; padding: 0; font-size: 20px; line-height: 1; }
 .translate-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-#translate-status { margin: 0; }
-#translate-status:empty { display: none; }
+#translate-status { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--accent-soft); color: var(--ink); font-size: 14px; font-weight: 600; }
+#translate-status:not([data-state]) { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden; }
+#translate-status[data-state="error"] { color: var(--danger); }
+#translate-status:not([data-state="loading"]) .translate-spinner,
+#translate-status:not([data-state="success"]) .translate-done { display: none; }
+.translate-spinner { flex: 0 0 16px; width: 16px; height: 16px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: translate-spin 720ms linear infinite; }
+.translate-done { flex: 0 0 20px; margin: 0; }
+@keyframes translate-spin { to { transform: rotate(360deg); } }
 #translate-web { color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
 @media (pointer: coarse) {
   input, textarea, select { font-size: 16px !important; }

@@ -44,10 +44,10 @@
         inferredYear = true;
         date = calendarDate(reference.getUTCFullYear(), Number(match[1]), Number(match[2]));
       } else {
-        match = text.match(/今天|明天|后天/);
+        match = text.match(/今天|明天|大后天|后天/);
         if (match) {
           date = new Date(reference.getTime());
-          date.setUTCDate(date.getUTCDate() + { '今天': 0, '明天': 1, '后天': 2 }[match[0]]);
+          date.setUTCDate(date.getUTCDate() + { '今天': 0, '明天': 1, '后天': 2, '大后天': 3 }[match[0]]);
         } else {
           match = text.match(/(?<!每|个)(本|这|下)?(?:周|星期|礼拜)([一二三四五六日天])(?![次节周])/);
           if (!match) return null;
@@ -62,13 +62,20 @@
 
   function titleFromLine(line, date) {
     if (/^(?:地点|位置|教室|备注|地址|联系人|电话)[:：]/.test(line)) return '';
+    var titleLabel = /^(?:事项|标题|事件|日程|活动名称|会议主题)[:：]/;
     var cleaned = date ? line.replace(date.raw, ' ') : line;
     cleaned = cleaned.replace(/(?:日程日期|活动日期|会议时间|活动时间|日期|时间)[:：]/g, ' ')
-      .replace(/^(?:事项|标题|事件|日程|活动名称|会议主题)[:：]/, '')
+      .replace(titleLabel, '')
       .replace(timeRange, ' ').replace(numericTime, ' ').replace(chineseTime, ' ')
       .replace(/^\s*(?:[•·-]|\d{1,2}[.、)）])\s*/, '')
       .replace(/^[\s,，、:：;；()（）\-–—~]+|[\s,，、:：;；()（）\-–—~]+$/g, '')
-      .replace(/^(?:请于|于|在)(?=\S)/, '').trim();
+      .replace(/^(?:请于|于)\s*(?=\S)/, '').trim();
+    if (date && !titleLabel.test(line)) {
+      cleaned = cleaned.replace(/^(?:凌晨|早上|上午|中午|下午|傍晚|晚上|夜里)\s*(?=我)/, '')
+        .replace(/^我\s*(?:(?:想要|将要|打算|需要|要|得)\s*(?=\S)|(?:(?:准备|计划)\s*)?(?=去|在|参加))/, '')
+        .replace(/^(?:在|去)(?=\S{2,}?(?:过生日|庆生|开会|聚餐|吃饭|上课|考试|自习|面试|办事))/, '')
+        .replace(/[。！？!?]+$/, '').trim();
+    }
     if (/^(?:活动|会议|日程|事项)?(?:通知|安排)[:：]?$/.test(cleaned)) return '';
     return cleaned;
   }

@@ -9,6 +9,7 @@
   const submit = document.getElementById('translate-submit');
   const copy = document.getElementById('translate-copy');
   const status = document.getElementById('translate-status');
+  const statusText = document.getElementById('translate-status-text');
   const length = document.getElementById('translate-length');
   const external = document.getElementById('translate-web');
   const languages = [
@@ -28,6 +29,12 @@
     length.textContent = encoder.encode(input.value.trim()).length + ' / 500 字节';
   }
 
+  function showStatus(message = '', state = 'notice') {
+    if (message) status.dataset.state = state;
+    else delete status.dataset.state;
+    statusText.textContent = message;
+  }
+
   function resetResult() {
     if (pending) pending.abort();
     pending = null;
@@ -35,7 +42,7 @@
     copy.disabled = true;
     submit.disabled = false;
     external.hidden = true;
-    status.textContent = '';
+    showStatus();
     renderLimit();
   }
 
@@ -70,28 +77,28 @@
     const from = source.value;
     const to = target.value;
     if (!text || from === to) {
-      status.textContent = text ? '请选择不同的源语言和目标语言。' : '请先填写要翻译的文字。';
+      showStatus(text ? '请选择不同的源语言和目标语言。' : '请先填写要翻译的文字。', 'error');
       return;
     }
     if (encoder.encode(text).length > 500) {
-      status.textContent = '每次最多翻译 500 字节，请缩短原文。';
+      showStatus('每次最多翻译 500 字节，请缩短原文。', 'error');
       return;
     }
     const request = new AbortController();
     const timeout = setTimeout(function () { request.abort(); }, 45000);
     pending = request;
     submit.disabled = true;
-    status.textContent = '正在翻译…';
+    showStatus('正在翻译…', 'loading');
     try {
       const translation = await translatePublic(text, from, to, request.signal);
       if (pending !== request) return;
       output.value = translation;
       copy.disabled = false;
-      status.textContent = '翻译完成。';
+      showStatus('翻译完成。', 'success');
     } catch (error) {
       if (pending !== request) return;
-      status.textContent = request.signal.aborted ? '翻译请求超时，请重试。'
-        : error instanceof TypeError ? '无法连接翻译服务，请检查网络后重试。' : error.message;
+      showStatus(request.signal.aborted ? '翻译请求超时，请重试。'
+        : error instanceof TypeError ? '无法连接翻译服务，请检查网络后重试。' : error.message, 'error');
       external.href = 'https://translate.google.com/?' + new URLSearchParams({ sl: from, tl: to, text, op: 'translate' });
       external.hidden = false;
     } finally {
@@ -106,10 +113,10 @@
   copy.addEventListener('click', async function () {
     try {
       await navigator.clipboard.writeText(output.value);
-      status.textContent = '译文已复制。';
+      showStatus('译文已复制。', 'success');
     } catch (error) {
       output.select();
-      status.textContent = '请选择并复制译文。';
+      showStatus('请选择并复制译文。');
     }
   });
   renderLimit();
