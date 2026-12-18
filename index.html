@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.10.0">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.12.1">
+  <link rel="stylesheet" href="styles.css?v=2.12.2">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -96,8 +96,9 @@
         <header class="page-heading page-heading-date">
           <h1 class="info-page-title">信息</h1>
           <div class="weather-slot">
-            <button id="weather-stamp" class="heading-stamp weather-stamp" type="button" aria-controls="page-weather" aria-label="查看今日天气详情">
-              <span class="weather-reading">
+            <button id="weather-stamp" class="heading-stamp weather-stamp" type="button" aria-controls="page-weather" aria-label="今日天气加载中，查看天气详情">
+              <span class="weather-loader" aria-hidden="true"></span>
+              <span class="weather-reading" hidden>
                 <span id="weather-temperature" class="heading-stamp-value">—</span>
                 <span id="weather-condition" class="heading-stamp-label">加载中</span>
               </span>
@@ -243,7 +244,8 @@
           <div>
             <h2 id="weather-detail-place" class="weather-detail-place"></h2>
             <p class="weather-current-reading">
-              <strong id="weather-detail-temp" class="weather-detail-temperature">—</strong>
+              <span class="weather-loader" aria-hidden="true"></span>
+              <strong id="weather-detail-temp" class="weather-detail-temperature" hidden>—</strong>
               <span id="weather-detail-condition" class="weather-detail-condition">加载中</span>
             </p>
             <p id="weather-detail-high-low" class="weather-detail-high-low"></p>
@@ -338,7 +340,10 @@
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
             <h1 id="heading-account" tabindex="-1">账号</h1>
             <div class="account-heading-actions">
-              <label class="entry-field account-search-field"><input id="account-search" type="search" aria-label="搜索账号（按平台名称或账号）" placeholder=" " maxlength="120" autocomplete="off" hidden><span>搜索账号</span></label>
+              <label class="cir-search account-search-field">
+                <svg class="cir-search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
+                <input id="account-search" class="cir-search__field" type="search" aria-label="搜索账号（按平台名称或账号）" placeholder="搜索账号" maxlength="120" autocomplete="off" hidden>
+              </label>
               <button id="account-search-toggle" class="icon-btn heading-action" type="button" aria-controls="account-search" aria-expanded="false" aria-label="搜索账号" title="搜索账号">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
               </button>
@@ -536,7 +541,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.12.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.12.2</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -596,8 +601,10 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.12.1</h2>
+            <h2>MingJun 2.12.2</h2>
             <ul>
+              <li>搜索栏改为随主题配色的胶囊样式，天气在等待数据时显示三条加载动画。信息、工具和我的页面卡片增加圆角和双向柔和阴影。</li>
+              <li>按压工具项目和勾选待办时，卡片底色保持稳定。</li>
               <li>日历卡片里的生日文字更大，日历与今日切换时高亮当前选项，待办用随主题配色的方形勾选框标记完成。</li>
               <li>录入字段使用浮动标签与下划线动效。</li>
               <li>待办标题在列表卡片内居中，按下卡片会显示玻璃光晕。详情标题移到操作栏下方，勾选区更紧凑。新增和编辑账号使用单列紧凑表单，动效颜色跟随主题。</li>
@@ -646,11 +653,10 @@
         <button id="weather-default" class="btn" type="button">南宁·武鸣</button>
         <button id="weather-locate" class="btn" type="button">使用当前位置</button>
       </div>
-      <form id="weather-region-search" class="weather-region-search" role="search">
-        <div>
-          <label class="entry-field"><input id="weather-query" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如上林县、东京"><span>搜索城市或区县</span></label>
-          <button class="btn primary" type="submit">搜索</button>
-        </div>
+      <form id="weather-region-search" class="cir-search" role="search" aria-label="搜索天气地区">
+        <svg class="cir-search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
+        <input id="weather-query" class="cir-search__field" type="search" aria-label="搜索城市或区县" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如上林县、东京">
+        <button class="btn cir-search__submit" type="submit">搜索</button>
       </form>
       <p id="weather-region-message" class="life-feedback" role="status"></p>
       <ul id="weather-region-results" class="weather-region-results" aria-label="选择要添加的地区"></ul>
@@ -825,7 +831,7 @@
   <script src="Applexddd_今日文化_20261130_v1.0.js?v=2.10.0"></script>
   <script src="Applexddd_天气预报_20261207_v1.0.js?v=2.8.0"></script>
   <script src="Applexddd_天气地区搜索_20261207_v1.0.js?v=2.9.0"></script>
-  <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.10.0"></script>
+  <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.12.2"></script>
   <script src="Applexddd_抽屉与确认弹窗_20261207_v1.0.js?v=2.10.0"></script>
   <script src="app.js?v=2.12.1"></script>
   <script src="Applexddd_倒计时_20261208_v1.0.js?v=2.9.1"></script>

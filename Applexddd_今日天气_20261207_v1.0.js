@@ -6,10 +6,13 @@
   const byId = id => document.getElementById(id);
   const detail = byId('page-weather');
   const stamp = byId('weather-stamp');
+  const stampLoader = stamp.querySelector('.weather-loader');
+  const stampReading = stamp.querySelector('.weather-reading');
   const temperature = byId('weather-temperature');
   const condition = byId('weather-condition');
   const notice = byId('weather-notice');
   const detailPlace = byId('weather-detail-place');
+  const detailLoader = detail.querySelector('.weather-loader');
   const detailTemperature = byId('weather-detail-temp');
   const detailCondition = byId('weather-detail-condition');
   const detailRange = byId('weather-detail-high-low');
@@ -115,7 +118,10 @@
   }
 
   function syncForecastView() {
+    const loading = !reading && !forecastStatus;
     const label = reading ? forecast.describeWeather(reading.weatherCode) : (forecastStatus || '加载中');
+    stampLoader.hidden = !loading;
+    stampReading.hidden = loading;
     temperature.textContent = degrees(reading?.temperature);
     condition.textContent = label;
     notice.textContent = reading ? forecastStatus : '';
@@ -123,6 +129,8 @@
     if (detail.hidden) return;
 
     detailPlace.textContent = regionName(region);
+    detailLoader.hidden = !loading;
+    detailTemperature.hidden = loading;
     detailTemperature.textContent = temperature.textContent;
     detailCondition.textContent = label;
     detailNotice.textContent = reading ? forecastStatus : '';
