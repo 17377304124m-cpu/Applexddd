@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json?v=2.10.0">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.12.2">
+  <link rel="stylesheet" href="styles.css?v=2.13.0">
   <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
   <script>
     (() => {
@@ -31,6 +31,7 @@
   </script>
   <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.12.1">
   <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.12.1">
+  <link rel="stylesheet" href="Applexddd_函数工具_20261218_v1.0.css">
 </head>
 <body>
   <!-- Lucide 图标许可见 Applexddd_图标许可_20261120_v1.0.md。 -->
@@ -44,6 +45,7 @@
     <symbol id="mj-icon-countdown" viewBox="0 0 24 24"><path d="M5 3h14M5 21h14M6 3v3c0 2 1 3 3 4l3 2 3-2c2-1 3-2 3-4V3M6 21v-3c0-2 1-3 3-4l3-2 3 2c2 1 3 2 3 4v3"/></symbol>
     <symbol id="mj-icon-web" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20"/></g></symbol>
     <symbol id="mj-icon-translate" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-4M2 5h12M7 2h1m6 19 4-9 4 9m-7-2h6"/></symbol>
+    <symbol id="mj-icon-function" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15c3 0 4-1 5-4s3-5 7-5"/></symbol>
     <symbol id="mj-icon-playing-cards" viewBox="0 0 24 24">
       <path d="M8 6H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"/>
       <rect x="8" y="2" width="13" height="16" rx="2"/>
@@ -317,6 +319,11 @@
           </button>
           </div>
           <div class="tool-group" role="group" aria-label="其他工具">
+          <button class="menu-row" type="button" data-open-panel="function">
+            <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-function"></use></svg></span>
+            <span class="menu-label"><strong>函数</strong><small>绘制函数图像并下载 PNG</small></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+          </button>
           <button class="menu-row" type="button" data-open-panel="texas">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-playing-cards"></use></svg></span>
             <span class="menu-label"><strong>德州</strong><small>规则、胜率与剩余牌</small></span>
@@ -476,6 +483,72 @@
           <ul id="link-list" class="link-list"></ul>
           </div>
         </section>
+        <section class="menu-subview" data-subview="function" aria-labelledby="heading-function" hidden>
+          <header class="subview-heading">
+            <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
+            <h1 id="heading-function" tabindex="-1">函数</h1>
+          </header>
+          <div class="function-tool">
+            <div class="backup-card function-inputs">
+              <div class="function-fields">
+                <label class="entry-field">
+                  <select id="function-preset">
+                    <option value="">自定义</option>
+                    <option value="2x+1">一次函数</option>
+                    <option value="x^2" selected>二次函数</option>
+                    <option value="x^3">三次函数</option>
+                    <option value="1/x">反比例函数</option>
+                    <option value="abs(x)">绝对值</option>
+                    <option value="sqrt(x)">平方根</option>
+                    <option value="2^x">指数函数</option>
+                    <option value="log(x)">常用对数</option>
+                    <option value="sin(x)">正弦</option>
+                    <option value="cos(x)">余弦</option>
+                    <option value="tan(x)">正切</option>
+                  </select>
+                  <span>函数类型</span>
+                </label>
+                <label class="entry-field">
+                  <input id="function-expression" type="text" value="x^2" placeholder="例如 x^2" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <span>函数表达式 y = f(x)</span>
+                </label>
+              </div>
+              <details class="function-range">
+                <summary>坐标范围</summary>
+                <div class="function-range-fields">
+                  <label class="entry-field"><input id="function-x-min" type="number" min="-1000000" max="1000000" step="any" value="-8" placeholder=" "><span>x 最小值</span></label>
+                  <label class="entry-field"><input id="function-x-max" type="number" min="-1000000" max="1000000" step="any" value="8" placeholder=" "><span>x 最大值</span></label>
+                  <label class="entry-field"><input id="function-y-min" type="number" min="-1000000" max="1000000" step="any" value="-5" placeholder=" "><span>y 最小值</span></label>
+                  <label class="entry-field"><input id="function-y-max" type="number" min="-1000000" max="1000000" step="any" value="5" placeholder=" "><span>y 最大值</span></label>
+                </div>
+              </details>
+            </div>
+            <p id="function-feedback" class="life-feedback function-feedback" role="status"></p>
+            <div class="function-preview-frame">
+              <canvas id="function-preview" width="1600" height="1000" role="img" aria-label="函数图像">当前浏览器无法绘制函数图像。</canvas>
+            </div>
+            <div class="function-actions">
+              <button id="function-download" class="btn primary" type="button" disabled>下载 PNG</button>
+              <button id="function-settings-toggle" class="btn function-settings-toggle" type="button" aria-controls="function-settings" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-edit"></use></svg>
+                <span>画面设置</span>
+              </button>
+            </div>
+            <fieldset id="function-settings" class="backup-card function-settings" hidden>
+              <legend>画面设置</legend>
+              <label class="entry-field">
+                <select id="function-background">
+                  <option value="white">白色</option>
+                  <option value="color">自选颜色</option>
+                  <option value="transparent">透明</option>
+                </select>
+                <span>背景</span>
+              </label>
+              <label id="function-color-field" class="function-color-field" hidden><span>背景颜色</span><input id="function-color" type="color" value="#eaf2ff"></label>
+              <label class="function-grid-field"><input id="function-grid" type="checkbox"><span>显示网格</span></label>
+            </fieldset>
+          </div>
+        </section>
         <section class="menu-subview" data-subview="texas" aria-labelledby="heading-texas" hidden>
           <header class="subview-heading">
             <button class="icon-btn" data-panel-back type="button" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-back"></use></svg></button>
@@ -541,7 +614,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.12.2</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.13.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -601,8 +674,10 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.12.2</h2>
+            <h2>MingJun 2.13.0</h2>
             <ul>
+              <li>工具页新增函数绘图。可选函数或输入表达式，并下载白底、彩色或透明 PNG，也可独立切换网格。</li>
+              <li>底栏改为居中的圆形按钮和胶囊容器，沿用信息、工具、我的原有图标。</li>
               <li>搜索栏改为随主题配色的胶囊样式，天气在等待数据时显示三条加载动画。信息、工具和我的页面卡片增加圆角和双向柔和阴影。</li>
               <li>按压工具项目和勾选待办时，卡片底色保持稳定。</li>
               <li>日历卡片里的生日文字更大，日历与今日切换时高亮当前选项，待办用随主题配色的方形勾选框标记完成。</li>
@@ -833,10 +908,12 @@
   <script src="Applexddd_天气地区搜索_20261207_v1.0.js?v=2.9.0"></script>
   <script src="Applexddd_今日天气_20261207_v1.0.js?v=2.12.2"></script>
   <script src="Applexddd_抽屉与确认弹窗_20261207_v1.0.js?v=2.10.0"></script>
-  <script src="app.js?v=2.12.1"></script>
+  <script src="app.js?v=2.13.0"></script>
   <script src="Applexddd_倒计时_20261208_v1.0.js?v=2.9.1"></script>
   <script src="Applexddd_德州工具_20261130_v1.0.js?v=2.12.1"></script>
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.12.1"></script>
   <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.12.0"></script>
+  <script src="Applexddd_函数表达式_20261218_v1.0.js"></script>
+  <script src="Applexddd_函数工具_20261218_v1.0.js"></script>
 </body>
 </html>

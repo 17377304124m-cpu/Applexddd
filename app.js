@@ -37,8 +37,8 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   document.addEventListener('click', function (event) {
     var button = event.target.closest('button');
-    if (!event.isTrusted || !button || button.disabled || button.id === 'p-voice-hold') return;
-    if (!button.matches('.tabbar .tab') && (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents)) {
+    if (!event.isTrusted || !button || button.disabled || button.id === 'p-voice-hold' || button.matches('.tabbar .tab')) return;
+    if (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents) {
       navigator.vibrate?.(12);
     }
     if (reducedMotion.matches) return;

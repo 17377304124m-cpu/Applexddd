@@ -1,0 +1,53 @@
+.function-tool {
+  display: grid;
+  gap: 12px;
+}
+
+.function-inputs, .function-settings {
+  min-width: 0;
+  padding: 14px clamp(14px, 3vw, 24px);
+}
+
+.function-fields, .function-range-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.function-fields { grid-template-columns: minmax(86px, 1fr) minmax(0, 1.5fr); }
+.function-range { margin-top: 10px; }
+.function-range summary { min-height: 32px; padding-block: 6px; color: var(--muted); font-size: 13px; cursor: pointer; }
+.function-range-fields { margin-block: 6px 2px; }
+
+.function-feedback { margin: 0; color: var(--danger); }
+.function-feedback:empty { display: none; }
+
+.function-preview-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: #fff;
+}
+
+.function-preview-frame[data-transparent] {
+  background-color: #f2f3f6;
+  background-image: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+
+#function-preview { display: block; width: 100%; height: auto; }
+.function-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.function-settings-toggle { display: inline-flex; align-items: center; gap: 7px; }
+.function-settings-toggle svg { width: 18px; height: 18px; color: var(--accent); }
+
+.function-settings { display: grid; gap: 8px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.function-settings legend { padding-inline: 4px; color: var(--ink); font-size: 14px; font-weight: 650; }
+.function-color-field, .function-grid-field { display: flex; min-height: 44px; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+.function-color-field { justify-content: space-between; }
+.function-color-field input { width: 44px; height: 44px; padding: 4px; cursor: pointer; }
+.function-grid-field { grid-column: 1 / -1; cursor: pointer; }
+.function-grid-field input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+@media (min-width: 560px) {
+  .function-range-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
