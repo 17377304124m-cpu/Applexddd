@@ -338,9 +338,9 @@ test('备份恢复保留跟随系统的主题选项', () => {
   assert.equal(JSON.parse(store.getItem('theme')), 'system');
 });
 
-test('备份恢复保留 A、D、B 配色，旧 C、E 改为跟随系统', () => {
+test('备份恢复保留 A、D、B 和波纹主题，旧 C、E 改为跟随系统', () => {
   for (const [theme, expected] of Object.entries({
-    indigo: 'indigo', signal: 'signal', parchment: 'parchment', cobalt: 'system', botanical: 'system'
+    indigo: 'indigo', signal: 'signal', parchment: 'parchment', waves: 'waves', cobalt: 'system', botanical: 'system'
   })) {
     const original = api().create(data(), exportedAt);
     original.data.theme = theme;

@@ -117,6 +117,26 @@ body {
   touch-action: pan-x pan-y;
 }
 
+/*
+From Uiverse.io by romeo_3200 - https://uiverse.io/romeo_3200/unlucky-bear-68
+MIT License, Copyright (c) romeo_3200 (Romeo)
+*/
+:root[data-theme="waves"], [data-palette="waves"] {
+  --waves-base: #f8fafc;
+  --waves-pattern: repeating-radial-gradient(
+    circle at 0% 50%,
+    var(--waves-ink, rgb(0 0 0 / .04)) 0 2px,
+    transparent 2px var(--waves-period, 30px)
+  );
+}
+:root[data-theme="waves"] {
+  --bg: var(--waves-base);
+  background: var(--waves-base) var(--waves-pattern) fixed;
+}
+:root[data-theme="waves"] body { background: transparent; }
+[data-palette="waves"] { --waves-ink: rgb(0 0 0 / .13); --waves-period: 9px; }
+[data-palette="waves"] .theme-swatch { background: var(--waves-base) var(--waves-pattern); }
+
 .app {
   max-width: 1440px;
   margin: 0 auto;
@@ -319,6 +339,7 @@ input:focus, textarea:focus { outline: 1px solid var(--focus-line); outline-offs
 textarea { resize: vertical; }
 
 .cir-search {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -327,7 +348,7 @@ textarea { resize: vertical; }
   height: 48px;
   padding: 0 8px 0 18px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1.5px solid color-mix(in srgb, var(--line) 40%, var(--muted));
   border-radius: 999px;
   box-shadow: 0 1px 1px #0e111608, 0 18px 36px -22px #0e11162e;
   font-family: var(--serif);
@@ -345,10 +366,8 @@ textarea { resize: vertical; }
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: inherit;
-  font-size: 14px;
+  font: 16px/1.25 var(--serif);
 }
-.cir-search__field::placeholder { color: var(--muted); opacity: 1; }
 .cir-search__field:focus { outline: none; }
 .cir-search__submit {
   flex: 0 0 auto;
@@ -1077,8 +1096,9 @@ MIT License, Copyright (c) adamgiebl (Adam Giebl)
 :where(#page-tools) :is(.tool-group, .account-item, .link-item, .countdown-card, .todo-detail-card, .backup-card),
 #tool-schedule,
 :where(#page-personal) :is(.menu-row, .personal-card, .backup-card, .release-panel) {
+  --entry-field-surface: color-mix(in srgb, var(--surface) 65%, var(--bg));
   border-radius: clamp(20px, 5.7vw, 30px);
-  background-color: color-mix(in srgb, var(--surface) 65%, var(--bg));
+  background-color: var(--entry-field-surface);
   box-shadow: var(--soft-card-offset) var(--soft-card-offset) var(--soft-card-blur) var(--soft-card-shadow),
               calc(-1 * var(--soft-card-offset)) calc(-1 * var(--soft-card-offset)) var(--soft-card-blur) var(--soft-card-light);
 }
@@ -1159,7 +1179,7 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
 
 /* ---------- 翻译 ---------- */
 .translate-languages { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
-.translate-languages :is(select, #translate-swap) { height: 44px; }
+.translate-languages :is(select, #translate-swap) { height: 48px; }
 #translate-swap { display: grid; place-items: center; width: 44px; padding: 0; font-size: 20px; line-height: 1; }
 .translate-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 #translate-status { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--accent-soft); color: var(--ink); font-size: 14px; font-weight: 600; }
@@ -1172,55 +1192,58 @@ button:active:not(:disabled, .menu-row) { scale: .97; }
 @keyframes translate-spin { to { transform: rotate(360deg); } }
 #translate-web { color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
 /*
-From Uiverse.io by Satwinder04 - https://uiverse.io/Satwinder04/pink-bat-77
-MIT License, Copyright (c) Satwinder04 (Satwinder Singh)
+From Uiverse.io by alexruix - https://uiverse.io/alexruix/slippery-snail-18
+MIT License, Copyright (c) alexruix (Alex Ruiz)
 */
 .entry-field { position: relative; display: block; min-width: 0; }
 .entry-field > :is(input, textarea, select) {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 16px 0 4px;
-  border: 0;
-  border-bottom: 2px solid var(--line);
-  border-radius: 0;
-  background-color: transparent;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--line) 40%, var(--muted));
+  border-radius: 16px;
+  background: transparent;
   color: var(--ink);
   font: 16px/1.25 var(--serif);
+  transition: border-color 150ms cubic-bezier(.4, 0, .2, 1);
 }
+.entry-field > select { padding-inline: 14px 4px; }
+.translate-languages .entry-field > select { padding-inline-start: 8px; }
+.translate-languages .entry-field > span { inset-inline-start: 5px; }
+.entry-field > :is(input, textarea, select):focus,
+.entry-field > [placeholder]:not(:placeholder-shown):valid,
+.cir-search:has(> .cir-search__field:not(:placeholder-shown)) { border-color: var(--accent); }
 .entry-field > :is(input, textarea, select):focus { outline: none; }
-.entry-field > :is(input, textarea, select):focus-visible { outline: 1px solid var(--focus-line); outline-offset: -1px; }
-.entry-field > :is(input, textarea)::placeholder { color: var(--muted); opacity: 0; }
-.entry-field:focus-within > :is(input, textarea)::placeholder { opacity: 1; transition: opacity .1s ease .15s; }
-.entry-field.entry-field-with-hint > input::placeholder { opacity: 1; }
-.entry-field > span {
+.entry-field > :is(input, textarea, select):focus-visible { outline: 1px solid var(--focus-line); outline-offset: 2px; }
+.entry-field > :is(input, textarea)::placeholder,
+.cir-search__field::placeholder { color: var(--muted); opacity: 0; }
+.entry-field:is(:focus-within, .entry-field-with-hint) > :is(input, textarea)::placeholder,
+.cir-search:focus-within > .cir-search__field::placeholder { opacity: 1; transition: opacity 80ms ease 80ms; }
+.entry-field > span, .cir-search__label {
   position: absolute;
-  inset: 15px 0 auto;
+  inset: 24px auto auto 11px;
+  max-width: calc(100% - 22px);
+  padding-inline: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.2;
+  font: 16px/1.25 var(--serif);
   pointer-events: none;
-  transition: top .3s ease, font-size .3s ease, color .3s ease;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  transition: top 150ms cubic-bezier(.4, 0, .2, 1), transform 150ms cubic-bezier(.4, 0, .2, 1), color 150ms cubic-bezier(.4, 0, .2, 1);
 }
-.entry-field:is(:focus-within, .entry-field-with-hint, :has(> :is(select, input[type="date"], [placeholder]:not(:placeholder-shown)))) > span {
+.cir-search__label { inset-inline-start: 41px; max-width: calc(100% - 100px); }
+.entry-field:is(:focus-within, .entry-field-with-hint, :has(> :is(select, input[type="date"], [readonly], [placeholder]:not(:placeholder-shown)))) > span,
+.cir-search:is(:focus-within, :has(> .cir-search__field:not(:placeholder-shown))) > .cir-search__label {
   top: 0;
+  background-color: var(--entry-field-surface, var(--surface));
   color: var(--accent);
-  font-size: 12px;
+  transform: translateY(-50%) scale(.8);
 }
-.entry-field::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--accent);
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: center bottom;
-  transition: transform .3s ease;
-}
-.entry-field:is(:focus-within, :has(> [placeholder]:not(:placeholder-shown)))::after { transform: scaleX(1); }
-.entry-field:focus-within::after { transform: scale(1, 1.5); }
 @media (forced-colors: active) {
   .entry-field > :is(input, textarea, select):focus { outline: 1px solid Highlight; }
 }

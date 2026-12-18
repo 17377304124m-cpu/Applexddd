@@ -7,7 +7,8 @@
     dark: '黑色',
     indigo: '深雾靛蓝',
     signal: '冷感纸白',
-    parchment: '羊皮纸米'
+    parchment: '羊皮纸米',
+    waves: '波纹'
   });
   var retiredThemes = ['cobalt', 'botanical'];
 

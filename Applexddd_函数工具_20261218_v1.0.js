@@ -3,10 +3,16 @@
 
   const preset = document.getElementById('function-preset');
   const expression = document.getElementById('function-expression');
+  const keys = document.getElementById('function-keys');
   const ranges = ['x-min', 'x-max', 'y-min', 'y-max'].map(name => document.getElementById('function-' + name));
   const preview = document.getElementById('function-preview');
   const feedback = document.getElementById('function-feedback');
   const download = document.getElementById('function-download');
+  const saveFeedback = document.getElementById('function-save-feedback');
+  const savePreview = document.getElementById('function-save-preview');
+  const saveDialog = document.getElementById('function-save-dialog');
+  const saveImage = document.getElementById('function-save-image');
+  const saveLink = document.getElementById('function-save-link');
   const settingsToggle = document.getElementById('function-settings-toggle');
   const settings = document.getElementById('function-settings');
   const background = document.getElementById('function-background');
@@ -16,6 +22,7 @@
 
   const context = preview.getContext('2d');
   const { width, height } = preview;
+  let png;
 
   function drawLine(x1, y1, x2, y2) {
     context.beginPath();
@@ -33,7 +40,14 @@
   }
 
   function render() {
+    if (png) {
+      const { url } = png;
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      png = null;
+    }
     download.disabled = true;
+    savePreview.hidden = true;
+    saveFeedback.textContent = '';
     feedback.textContent = '';
     expression.removeAttribute('aria-invalid');
     if (!context) {
@@ -175,6 +189,30 @@
     preset.value = choice?.value || '';
     render();
   });
+  keys.addEventListener('pointerdown', function (event) {
+    if (document.activeElement === expression && event.target.closest('button')) event.preventDefault();
+  });
+  keys.addEventListener('click', function (event) {
+    const key = event.target.closest('button');
+    if (!key) return;
+
+    const { selectionStart: start, selectionEnd: end, value, maxLength } = expression;
+    const { insert, wrap, prefix } = key.dataset;
+    if (prefix) {
+      if (/^\s*y\s*=/i.test(value.normalize('NFKC')) || value.length + prefix.length > maxLength) return;
+      expression.setRangeText(prefix, 0, 0, 'preserve');
+      expression.setSelectionRange(start + prefix.length, end + prefix.length);
+    } else {
+      const text = wrap ? wrap + value.slice(start, end) + ')' : insert;
+      if (value.length - (end - start) + text.length > maxLength) return;
+      expression.setRangeText(text, start, end, 'end');
+      if (wrap && start === end) {
+        const inside = start + wrap.length;
+        expression.setSelectionRange(inside, inside);
+      }
+    }
+    expression.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   ranges.forEach(input => input.addEventListener('input', render));
   grid.addEventListener('change', render);
   color.addEventListener('input', render);
@@ -186,15 +224,64 @@
     settings.hidden = !settings.hidden;
     settingsToggle.setAttribute('aria-expanded', String(!settings.hidden));
   });
-  download.addEventListener('click', function () {
+  function preparePng() {
+    if (png) return png;
     const now = new Date();
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('');
+    const image = preview.toDataURL('image/png');
+    const prefix = 'data:image/png;base64,';
+    if (!image.startsWith(prefix)) throw new Error('无法生成 PNG。');
+    const bytes = Uint8Array.from(atob(image.slice(prefix.length)), character => character.charCodeAt(0));
+    const file = new File([bytes], 'Applexddd_函数图像_' + day + '_v1.0.png', { type: 'image/png' });
+    png = { file, image, url: URL.createObjectURL(file), transparent: background.value === 'transparent' };
+    return png;
+  }
+
+  function showSavePreview(output) {
+    saveImage.src = output.image;
+    saveImage.parentElement.toggleAttribute('data-transparent', output.transparent);
+    saveLink.href = output.url;
+    saveLink.download = output.file.name;
+    AppDialogs.showModal(saveDialog);
+  }
+
+  download.addEventListener('click', async function () {
+    saveFeedback.textContent = '';
+    let output;
+    try {
+      output = preparePng();
+    } catch {
+      saveFeedback.textContent = '无法生成 PNG，请重试。';
+      return;
+    }
+    savePreview.hidden = false;
+    if (matchMedia('(pointer: coarse)').matches) {
+      const sharing = { files: [output.file] };
+      try {
+        if (navigator.canShare?.(sharing)) {
+          await navigator.share(sharing);
+          return;
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+      showSavePreview(output);
+      return;
+    }
     const link = document.createElement('a');
-    link.href = preview.toDataURL('image/png');
-    link.download = 'Applexddd_函数图像_' + day + '_v1.0.png';
+    link.href = output.url;
+    link.download = output.file.name;
+    link.target = '_blank';
+    link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
     link.remove();
+  });
+  savePreview.addEventListener('click', function () { if (png) showSavePreview(png); });
+  document.getElementById('function-save-close').addEventListener('click', function () { saveDialog.close(); });
+  saveDialog.addEventListener('close', function () {
+    saveImage.removeAttribute('src');
+    saveLink.removeAttribute('href');
   });
   render();
 })();

@@ -18,8 +18,8 @@
   <link rel="manifest" href="manifest.json?v=2.10.0">
   <link rel="icon" type="image/png" sizes="192x192" href="Applexddd_主屏幕图标192_20261207_v1.0.png">
 
-  <link rel="stylesheet" href="styles.css?v=2.13.0">
-  <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.6.1"></script>
+  <link rel="stylesheet" href="styles.css?v=2.13.1">
+  <script src="Applexddd_主题配色_20261207_v1.0.js?v=2.13.1"></script>
   <script>
     (() => {
       let theme = 'system';
@@ -31,7 +31,7 @@
   </script>
   <link rel="stylesheet" href="Applexddd_德州工具_20261130_v1.0.css?v=2.12.1">
   <link rel="stylesheet" href="Applexddd_易经工具_20261130_v1.0.css?v=2.12.1">
-  <link rel="stylesheet" href="Applexddd_函数工具_20261218_v1.0.css">
+  <link rel="stylesheet" href="Applexddd_函数工具_20261218_v1.0.css?v=2.13.1">
 </head>
 <body>
   <!-- Lucide 图标许可见 Applexddd_图标许可_20261120_v1.0.md。 -->
@@ -349,7 +349,8 @@
             <div class="account-heading-actions">
               <label class="cir-search account-search-field">
                 <svg class="cir-search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
-                <input id="account-search" class="cir-search__field" type="search" aria-label="搜索账号（按平台名称或账号）" placeholder="搜索账号" maxlength="120" autocomplete="off" hidden>
+                <input id="account-search" class="cir-search__field" type="search" aria-label="搜索账号（按平台名称或账号）" placeholder=" " maxlength="120" autocomplete="off" hidden>
+                <span class="cir-search__label" aria-hidden="true">搜索账号</span>
               </label>
               <button id="account-search-toggle" class="icon-btn heading-action" type="button" aria-controls="account-search" aria-expanded="false" aria-label="搜索账号" title="搜索账号">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
@@ -513,6 +514,35 @@
                   <span>函数表达式 y = f(x)</span>
                 </label>
               </div>
+              <div id="function-keys" class="function-keys">
+                <div class="function-key-row" role="group" aria-label="表达式快捷符号">
+                  <button class="btn" type="button" data-insert="x" aria-label="插入变量 x">x</button>
+                  <button class="btn" type="button" data-prefix="y=" aria-label="添加 y 等于前缀">y=</button>
+                  <button class="btn" type="button" data-insert="+" aria-label="插入加号">+</button>
+                  <button class="btn" type="button" data-insert="−" aria-label="插入减号">−</button>
+                  <button class="btn" type="button" data-insert="×" aria-label="插入乘号">×</button>
+                  <button class="btn" type="button" data-insert="÷" aria-label="插入除号">÷</button>
+                  <button class="btn" type="button" data-wrap="(" aria-label="插入括号">( )</button>
+                  <button class="btn" type="button" data-insert="^" aria-label="插入乘方符号">^</button>
+                </div>
+                <details class="function-key-more">
+                  <summary>更多符号与函数</summary>
+                  <div class="function-key-row" role="group" aria-label="更多表达式快捷符号与函数">
+                    <button class="btn" type="button" data-insert="π" aria-label="插入圆周率 π">π</button>
+                    <button class="btn" type="button" data-insert="e" aria-label="插入常数 e">e</button>
+                    <button class="btn" type="button" data-insert="²" aria-label="插入平方符号">²</button>
+                    <button class="btn" type="button" data-insert="³" aria-label="插入立方符号">³</button>
+                    <button class="btn" type="button" data-wrap="sin(" aria-label="插入正弦函数">sin</button>
+                    <button class="btn" type="button" data-wrap="cos(" aria-label="插入余弦函数">cos</button>
+                    <button class="btn" type="button" data-wrap="tan(" aria-label="插入正切函数">tan</button>
+                    <button class="btn" type="button" data-wrap="sqrt(" aria-label="插入平方根函数">√</button>
+                    <button class="btn" type="button" data-wrap="abs(" aria-label="插入绝对值函数">abs</button>
+                    <button class="btn" type="button" data-wrap="exp(" aria-label="插入指数函数">exp</button>
+                    <button class="btn" type="button" data-wrap="ln(" aria-label="插入自然对数函数">ln</button>
+                    <button class="btn" type="button" data-wrap="log(" aria-label="插入常用对数函数">log</button>
+                  </div>
+                </details>
+              </div>
               <details class="function-range">
                 <summary>坐标范围</summary>
                 <div class="function-range-fields">
@@ -533,7 +563,9 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-edit"></use></svg>
                 <span>画面设置</span>
               </button>
+              <button id="function-save-preview" class="btn" type="button" aria-haspopup="dialog" aria-controls="function-save-dialog" hidden>预览保存</button>
             </div>
+            <p id="function-save-feedback" class="life-feedback function-feedback" role="status"></p>
             <fieldset id="function-settings" class="backup-card function-settings" hidden>
               <legend>画面设置</legend>
               <label class="entry-field">
@@ -548,6 +580,17 @@
               <label class="function-grid-field"><input id="function-grid" type="checkbox"><span>显示网格</span></label>
             </fieldset>
           </div>
+          <dialog id="function-save-dialog" class="life-dialog function-save-dialog" aria-labelledby="function-save-title">
+            <div class="life-dialog-body">
+              <div class="life-dialog-header">
+                <h2 id="function-save-title">保存函数图像</h2>
+                <button id="function-save-close" class="icon-btn" type="button" aria-label="关闭图片预览"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-close"></use></svg></button>
+              </div>
+              <div class="function-preview-frame"><img id="function-save-image" width="1600" height="1000" alt="待保存的函数图像"></div>
+              <p class="life-hint">可长按图片存图，或下载 PNG 文件。</p>
+              <a id="function-save-link" class="btn primary" target="_blank" rel="noopener" download>下载 PNG</a>
+            </div>
+          </dialog>
         </section>
         <section class="menu-subview" data-subview="texas" aria-labelledby="heading-texas" hidden>
           <header class="subview-heading">
@@ -584,7 +627,7 @@
               <span class="action-check translate-done" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#mj-icon-check"></use></svg></span>
               <span id="translate-status-text"></span>
             </p>
-            <label>译文<textarea id="translate-output" rows="4" readonly spellcheck="false"></textarea></label>
+            <label class="entry-field"><textarea id="translate-output" rows="4" readonly spellcheck="false"></textarea><span>译文</span></label>
             <div class="translate-actions">
               <button id="translate-copy" class="btn" type="button" disabled>复制译文</button>
               <a id="translate-web" target="_blank" rel="noopener noreferrer" hidden>在 Google 翻译中打开</a>
@@ -614,7 +657,7 @@
           <button class="menu-row" type="button" data-open-panel="about">
             <span class="menu-symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-info"></use></svg></span>
             <span class="menu-label"><strong>关于 MingJun</strong></span>
-            <span class="menu-value">v2.13.0</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
+            <span class="menu-value">v2.13.1</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-next"></use></svg>
           </button>
           </div>
         </div>
@@ -665,6 +708,7 @@
             <label data-palette="indigo"><input type="radio" name="mingjun-theme" value="indigo"> <span class="theme-copy"><strong>A · 深雾靛蓝</strong><small>月光白 / 热力朱橘</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
             <label data-palette="signal"><input type="radio" name="mingjun-theme" value="signal"> <span class="theme-copy"><strong>D · 冷感纸白</strong><small>科技碳黑 / 信号绯红</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
             <label data-palette="parchment"><input type="radio" name="mingjun-theme" value="parchment"> <span class="theme-copy"><strong>B · 羊皮纸米</strong><small>书卷浓黑 / 抹茶荧光绿</small></span><span class="theme-swatch" aria-hidden="true"></span></label>
+            <label data-palette="waves"><input type="radio" name="mingjun-theme" value="waves"> <span class="theme-copy"><strong>波纹</strong></span><span class="theme-swatch" aria-hidden="true"></span></label>
           </fieldset>
           <p id="theme-feedback" class="life-feedback" role="status"></p>
         </section>
@@ -674,8 +718,10 @@
             <h1 id="heading-about" tabindex="-1">关于 MingJun</h1>
           </header>
           <article class="release-panel">
-            <h2>MingJun 2.13.0</h2>
+            <h2>MingJun 2.13.1</h2>
             <ul>
+              <li>函数工具加入表达式快捷键，手机可通过系统分享或图片预览保存 PNG。</li>
+              <li>录入字段改为圆角描边与浮动标签，主题色新增浅色波纹。</li>
               <li>工具页新增函数绘图。可选函数或输入表达式，并下载白底、彩色或透明 PNG，也可独立切换网格。</li>
               <li>底栏改为居中的圆形按钮和胶囊容器，沿用信息、工具、我的原有图标。</li>
               <li>搜索栏改为随主题配色的胶囊样式，天气在等待数据时显示三条加载动画。信息、工具和我的页面卡片增加圆角和双向柔和阴影。</li>
@@ -731,6 +777,7 @@
       <form id="weather-region-search" class="cir-search" role="search" aria-label="搜索天气地区">
         <svg class="cir-search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mj-icon-search"></use></svg>
         <input id="weather-query" class="cir-search__field" type="search" aria-label="搜索城市或区县" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="例如上林县、东京">
+        <span class="cir-search__label" aria-hidden="true">搜索城市或区县</span>
         <button class="btn cir-search__submit" type="submit">搜索</button>
       </form>
       <p id="weather-region-message" class="life-feedback" role="status"></p>
@@ -914,6 +961,6 @@
   <script src="Applexddd_易经工具_20261130_v1.0.js?v=2.12.1"></script>
   <script src="Applexddd_翻译工具_20261207_v1.0.js?v=2.12.0"></script>
   <script src="Applexddd_函数表达式_20261218_v1.0.js"></script>
-  <script src="Applexddd_函数工具_20261218_v1.0.js"></script>
+  <script src="Applexddd_函数工具_20261218_v1.0.js?v=2.13.1"></script>
 </body>
 </html>
